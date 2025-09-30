@@ -12,13 +12,13 @@ import java.util.UUID;
 @Repository
 public interface AccountRepositoryImpl extends AccountRepository {
 
-    @Override
+
     default Page<AccountEntity> findByFilter(AccountFilterDto filter, Pageable pageable) {
         // Используем JPQL с параметрами
         return null; // Замени на реальную реализацию
     }
 
-    @Override
+
     default List<AccountEntity> findAllById(List<UUID> ids) {
         return null; // Замени на реальную реализацию
     }

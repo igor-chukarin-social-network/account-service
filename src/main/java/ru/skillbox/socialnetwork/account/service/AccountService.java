@@ -1,11 +1,15 @@
 package ru.skillbox.socialnetwork.account.service;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import ru.skillbox.socialnetwork.account.dto.AccountDto;
-import ru.skillbox.socialnetwork.account.dto.AccountFilterDto;
+import ru.skillbox.socialnetwork.account.dto.ChangedEmailEvent;
+import ru.skillbox.socialnetwork.account.dto.ChangedPasswordEvent;
+import ru.skillbox.socialnetwork.account.dto.search.AccountByFilterDto;
+import ru.skillbox.socialnetwork.account.dto.search.AccountSearchDto;
 import ru.skillbox.socialnetwork.account.entity.AccountEntity;
 import ru.skillbox.socialnetwork.account.repository.AccountRepository;
 
@@ -18,10 +22,14 @@ import java.util.stream.Collectors;
 public class AccountService {
 
     private final AccountRepository accountRepository;
+    @Autowired
+    private EventPublisher eventPublisher;
 
     public AccountService(AccountRepository accountRepository) {
         this.accountRepository = accountRepository;
     }
+
+    
 
     /**
      * Получить аккаунт по ID
@@ -39,7 +47,6 @@ public class AccountService {
         AccountEntity entity = new AccountEntity();
         mapToEntity(dto, entity);
 
-        entity.setId(UUID.randomUUID());
         entity.setRegDate(LocalDateTime.now());
         entity.setCreatedOn(LocalDateTime.now());
         entity.setUpdatedOn(LocalDateTime.now());
@@ -54,6 +61,24 @@ public class AccountService {
     public AccountDto updateCurrentAccount(UUID id, AccountDto dto) {
         AccountEntity existing = accountRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Account not found"));
+
+        // Если меняется пароль
+        if (dto.getPassword() != null && !dto.getPassword().equals(existing.getPassword())) {
+            eventPublisher.sendPasswordChangedEvent(new ChangedPasswordEvent(
+                    dto.getPassword(),
+                    existing.getEmail(),
+                    id
+            ));
+        }
+
+        // Если меняется email
+        if (dto.getEmail() != null && !dto.getEmail().equals(existing.getEmail())) {
+            eventPublisher.sendEmailChangedEvent(new ChangedEmailEvent(
+                    existing.getPassword(),
+                    dto.getEmail(),
+                    id
+            ));
+        }
 
         mapToEntity(dto, existing);
         existing.setUpdatedOn(LocalDateTime.now());
@@ -78,10 +103,9 @@ public class AccountService {
     public Page<AccountDto> getAll(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
         Page<AccountEntity> entities = accountRepository.findAll(pageable);
+
         return entities.map(this::mapToDto);
     }
-
-    // === НОВЫЕ МЕТОДЫ ===
 
     /**
      * Блокировать аккаунт
@@ -106,21 +130,30 @@ public class AccountService {
     /**
      * Поиск по фильтру
      */
-    public Page<AccountDto> searchByFilter(AccountFilterDto filter, int page, int size) {
-        Pageable pageable = PageRequest.of(page, size);
+    public Page<AccountDto> searchByFilter(AccountByFilterDto filterDto) {
+        AccountSearchDto searchDto = filterDto.getAccountSearchDto();
+        Pageable pageable = PageRequest.of(
+                filterDto.getPageNumber(),
+                filterDto.getPageSize()
+        );
+
         Page<AccountEntity> result = accountRepository.searchByFilter(
-                filter.getEmail(),
-                filter.getFirstName(),
-                filter.getLastName(),
-                filter.getCity(),
-                filter.getIsBlocked(),
+                searchDto.getIds(),
+                searchDto.getEmail(),
+                searchDto.getFirstName(),
+                searchDto.getLastName(),
+                searchDto.getCity(),
+                searchDto.getCountry(),
+                searchDto.getIsBlocked(),
+                searchDto.getIsDeleted(),
                 pageable
         );
+
         return result.map(this::mapToDto);
     }
 
     /**
-     * Поиск по списку ID
+     * Найти по списку ID
      */
     public List<AccountDto> find(List<UUID> ids) {
         List<AccountEntity> entities = accountRepository.findAllById(ids);
@@ -130,17 +163,17 @@ public class AccountService {
     }
 
     /**
-     * Поиск по строке (по email, имени, фамилии, городу)
+     * Поиск по строке
      */
     public List<AccountDto> search(String query) {
-        List<AccountEntity> entities = accountRepository.searchByQuery("%" + query.toLowerCase() + "%");
+        List<AccountEntity> entities = accountRepository.findByQuery("%" + query.toLowerCase() + "%");
         return entities.stream()
                 .map(this::mapToDto)
                 .collect(Collectors.toList());
     }
 
     /**
-     * Получить список ID всех аккаунтов
+     * Получить список всех ID
      */
     public List<String> getAccountIds() {
         return accountRepository.findAllIds()
@@ -175,6 +208,7 @@ public class AccountService {
         dto.setCreatedOn(entity.getCreatedOn());
         dto.setUpdatedOn(entity.getUpdatedOn());
         dto.setEmojiStatus(entity.getEmojiStatus());
+        dto.setPassword(entity.getPassword());
         return dto;
     }
 
@@ -198,5 +232,6 @@ public class AccountService {
         entity.setPhotoName(dto.getPhotoName());
         entity.setUpdatedOn(LocalDateTime.now());
         entity.setEmojiStatus(dto.getEmojiStatus());
+        entity.setPassword(dto.getPassword());
     }
 }
