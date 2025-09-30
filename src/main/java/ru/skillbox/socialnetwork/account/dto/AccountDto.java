@@ -1,6 +1,8 @@
 package ru.skillbox.socialnetwork.account.dto;
 
 import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -26,4 +28,8 @@ public class AccountDto {
     private LocalDateTime createdOn;
     private LocalDateTime updatedOn;
     private String emojiStatus;
+    @Setter
+    @Getter
+    private String password;
+
 }

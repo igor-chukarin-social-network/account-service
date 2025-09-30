@@ -18,8 +18,8 @@ import java.util.UUID;
 public class AccountEntity {
 
     @Id
-//    @JdbcTypeCode(SqlTypes.CHAR)
-//    @Column(name = "id", length = 36, nullable = false)
+    @JdbcTypeCode(SqlTypes.CHAR)
+    @Column(name = "id", length = 36, nullable = false)
     private UUID id = java.util.UUID.randomUUID();
 
     @Column(nullable = false)
@@ -32,6 +32,9 @@ public class AccountEntity {
     private String country;
     private String firstName;
     private String lastName;
+    @Setter
+    @Getter
+    private String password;
 
     @Column(name = "birth_date", columnDefinition = "DATE")
     private LocalDate birthDate;
