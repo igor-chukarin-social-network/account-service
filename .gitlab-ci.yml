@@ -1,13 +1,12 @@
-﻿stages:
+﻿---
+stages:
   - build
   - deploy
-
 variables:
   DOCKER_IMAGE: vav396/mc-account:latest
   SERVER_USER: mvsbx
   SERVER_HOST: 185.129.146.54
   SERVER_PORT: 2222
-
 build_image:
   stage: build
   image: maven:3.8.6-openjdk-11
@@ -18,7 +17,6 @@ build_image:
     - docker push $DOCKER_IMAGE
   only:
     - master
-
 deploy_to_server:
   stage: deploy
   script:
