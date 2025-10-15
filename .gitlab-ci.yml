@@ -1,0 +1,32 @@
+﻿stages:
+  - build
+  - deploy
+
+variables:
+  DOCKER_IMAGE: vav396/mc-account:latest
+  SERVER_USER: mvsbx
+  SERVER_HOST: 185.129.146.54
+  SERVER_PORT: 2222
+
+build_image:
+  stage: build
+  image: maven:3.8.6-openjdk-11
+  script:
+    - mvn clean package -DskipTests
+    - docker build -t $DOCKER_IMAGE .
+    - docker login -u vav396 -p $DOCKER_PASSWORD
+    - docker push $DOCKER_IMAGE
+  only:
+    - master
+
+deploy_to_server:
+  stage: deploy
+  script:
+    - cd /home/mvsbx/infrastructure
+    - docker compose -f mc-account.yml down || echo "Контейнер не запущен"
+    - docker rm mc-account-container || echo "Контейнер уже удалён"
+    - docker pull $DOCKER_IMAGE
+    - docker tag $DOCKER_IMAGE mc-account:latest
+    - docker compose -f mc-account.yml up -d
+  only:
+    - master

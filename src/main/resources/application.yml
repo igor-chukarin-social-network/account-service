@@ -1,14 +1,17 @@
 server:
-  port: 8081
+  port: 8088
+
+auth:
+  url: http://localhost:8080
 
 spring:
   application:
     name: mc-account
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/account_db?charSet=UTF-8&stringtype=unspecified
-    username: postgres
-    password: postgres
+    url: jdbc:postgresql://localhost:5432/account_db
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
     driver-class-name: org.postgresql.Driver
 
   jpa:
@@ -19,9 +22,22 @@ spring:
       hibernate:
         format_sql: true
         dialect: org.hibernate.dialect.PostgreSQLDialect
+    open-in-view: false
 
   kafka:
     bootstrap-servers: localhost:9092
+    consumer:
+      group-id: account-service-group
+      auto-offset-reset: earliest
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+  cloud:
+    eureka:
+      client:
+        service-url:
+          defaultZone: http://eureka-server:8761/eureka/
 
 liquibase:
   change-log: classpath:/db/changelog/db.changelog-master.yaml
@@ -30,3 +46,5 @@ logging:
   level:
     ru.skillbox.socialnetwork.account: DEBUG
     org.springframework.web: INFO
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
