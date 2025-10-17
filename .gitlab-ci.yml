@@ -22,11 +22,30 @@ build_image:
 deploy_to_server:
   stage: deploy
   script:
+    - echo "Запускаем новый mc-account"
     - cd /home/mvsbx/infrastructure
-    - docker compose -f mc-account.yml down || echo "Контейнер не запущен"
-    - docker rm mc-account-container || echo "Контейнер уже удалён"
-    - docker pull $DOCKER_IMAGE
-    - docker tag $DOCKER_IMAGE mc-account:latest
-    - docker compose -f mc-account.yml up -d
+
+    # Удаляем старый временный контейнер
+    - docker stop mc-account-new || echo "mc-account-new не запущен"
+    - docker rm mc-account-new || echo "mc-account-new не существует"
+
+    # Запускаем новый контейнер в правильной сети и на правильном порту
+    - docker run -d --name mc-account-new --network=infrastructure_social-network -p 8081:8080 -e SERVER_PORT=8080 vav396/mc-account:latest
+
+    # Ждём 10 секунд
+    - sleep 10
+
+    # Проверяем, что новый контейнер работает
+    - docker ps | grep mc-account-new
+
+    # Останавливаем старый
+    - docker stop mc-account || echo "mc-account не запущен"
+    - docker rm mc-account || echo "mc-account не существует"
+
+    # Переименовываем новый
+    - docker rename mc-account-new mc-account
+
+    # Проверяем финальный результат
+    - docker ps | grep mc-account
   only:
     - master
