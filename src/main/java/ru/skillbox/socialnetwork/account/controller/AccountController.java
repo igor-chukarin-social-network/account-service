@@ -7,6 +7,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import ru.skillbox.socialnetwork.account.dto.AccountDto;
+import ru.skillbox.socialnetwork.account.dto.AccountStatus;
 import ru.skillbox.socialnetwork.account.dto.PageAccountDto;
 import ru.skillbox.socialnetwork.account.dto.search.AccountByFilterDto;
 import ru.skillbox.socialnetwork.account.service.AccountService;
@@ -129,6 +130,13 @@ public class AccountController {
     public ResponseEntity<List<String>> getAccountIds() {
         List<String> result = accountService.getAccountIds();
         return ResponseEntity.ok(result);
+    }
+
+    @GetMapping("/status/{id}")
+    @Operation(summary = "Получить статус аккаунта")
+    public ResponseEntity<AccountStatus> getAccountStatus(@PathVariable UUID id) {
+        AccountStatus status = accountService.getAccountStatus(id);
+        return ResponseEntity.ok(status);
     }
 
     // === Приватный метод для конвертации Page<AccountDto> → PageAccountDto ===

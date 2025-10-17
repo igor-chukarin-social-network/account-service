@@ -6,6 +6,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import ru.skillbox.socialnetwork.account.dto.AccountDto;
+import ru.skillbox.socialnetwork.account.dto.AccountStatus;
 import ru.skillbox.socialnetwork.account.dto.ChangedEmailEvent;
 import ru.skillbox.socialnetwork.account.dto.ChangedPasswordEvent;
 import ru.skillbox.socialnetwork.account.dto.search.AccountByFilterDto;
@@ -15,6 +16,7 @@ import ru.skillbox.socialnetwork.account.repository.AccountRepository;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -180,6 +182,22 @@ public class AccountService {
                 .stream()
                 .map(UUID::toString)
                 .collect(Collectors.toList());
+    }
+
+    public AccountStatus getAccountStatus(UUID id) {
+        Optional<AccountEntity> entityOpt = accountRepository.findById(id);
+
+        if (entityOpt.isEmpty()) {
+            return new AccountStatus(id, false, false, true); // isNotFound = true
+        }
+
+        AccountEntity entity = entityOpt.get();
+        return new AccountStatus(
+                entity.getId(),
+                entity.getIsDeleted(),
+                entity.getIsBlocked(),
+                false // isNotFound = false
+        );
     }
 
     // === Приватные методы маппинга ===
