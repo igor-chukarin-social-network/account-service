@@ -37,7 +37,7 @@ spring:
     eureka:
       client:
         service-url:
-          defaultZone: http://eureka-server:8761/eureka/
+          defaultZone: ${eureka.client.service-url.defaultZone:http://ms-eureka:8761/eureka/}
 
 liquibase:
   change-log: classpath:/db/changelog/db.changelog-master.yaml
