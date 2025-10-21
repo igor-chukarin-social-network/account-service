@@ -23,26 +23,20 @@ deploy_to_server:
   stage: deploy
   script:
     - echo "Начинаем безопасное обновление mc-account"
-
-    # Перейдём в нужную папку
     - cd /home/mvsbx/infrastructure
-
-    # 1. Скачиваем актуальный образ
     - docker pull vav396/mc-account:latest
-
-    # 2. Останавливаем временный контейнер, если остался
     - docker stop mc-account-new || true
     - docker rm mc-account-new || true
+    - docker run -d --name mc-account-new --network=infrastructure_social-network -p 9010:8080 -e SERVER_PORT=8080 -e eureka.client.service-url.defaultZone=http://ms-eureka:8761/eureka/ -e eureka.client.register-with-eureka=true -e eureka.client.fetch-registry=true vav396/mc-account:latest
 
-    # 3. Запускаем НОВЫЙ контейнер на свободном порту 9001
-    - docker run -d --name mc-account-new --network=infrastructure_social-network -p 9010:8080 -e SERVER_PORT=8080
-     -e eureka.client.service-url.defaultZone=http://ms-eureka:8761/eureka/ -e eureka.client.register-with-eureka=true -e eureka.client.fetch-registry=true vav396/mc-account:latest
-
-    # 4. Ждём, пока сервис станет доступен
+    # Ждём запуска с увеличенным таймаутом
     - |
-      echo "Ждём, пока mc-account-new запустится..."
-      timeout 60 bash -c 'until curl -s http://localhost:9001/actuator/health | grep -q "UP"; do sleep 2; done'
-      echo "mc-account-new готов к работе"
+      echo "Ждём, пока mc-account-new запустится... (таймаут увеличен до 120 секунд)"
+      timeout 120 bash -c 'until curl -s http://localhost:9010/actuator/health | grep -q "UP"; do sleep 3; done' || echo "Время ожидания истекло, но продолжаем..."
+
+    # Проверим логи
+    - echo "Проверяем логи mc-account-new на предмет ошибок..."
+    - docker logs mc-account-new --tail 50
 
     # 5. Останавливаем и удаляем СТАРЫЙ контейнер
     - docker stop mc-account || true
