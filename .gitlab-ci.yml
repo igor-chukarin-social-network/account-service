@@ -27,8 +27,7 @@ deploy_to_server:
     - docker pull vav396/mc-account:latest
     - docker stop mc-account-new || true
     - docker rm mc-account-new || true
-    - docker run -d --name mc-account-new --network=infrastructure_social-network -p 9050:8080 -e SERVER_PORT=8080
-    - -e eureka.client.service-url.defaultZone=http://ms-eureka:8761/eureka/ -e eureka.client.register-with-eureka=true -e eureka.client.fetch-registry=true vav396/mc-account:latest
+    - docker run -d --name mc-account-new --network=infrastructure_social-network -p 9050:8080 -e SERVER_PORT=8080 -e eureka.client.service-url.defaultZone=http://ms-eureka:8761/eureka/ -e eureka.client.register-with-eureka=true -e eureka.client.fetch-registry=true vav396/mc-account:latest
 
     # Ждём запуска с увеличенным таймаутом
     - |
