@@ -23,6 +23,9 @@ public class AccountEntity {
     private UUID id = java.util.UUID.randomUUID();
 
     @Column(nullable = false)
+    private AccountStatus status;
+
+    @Column(nullable = false)
     private String email;
 
     private String phone;

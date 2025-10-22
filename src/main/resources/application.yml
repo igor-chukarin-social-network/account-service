@@ -27,11 +27,15 @@ spring:
   kafka:
     bootstrap-servers: kafka-broker:9092
     consumer:
-      group-id: account-service-group
+      group-id: mc-account-group
       auto-offset-reset: earliest
-    producer:
-      key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+    properties:
+      spring:
+        json:
+          trust:
+            type: ru.skillbox.socialnetwork.account.events.NewUserRegisteredEvent
 
   cloud:
     eureka:

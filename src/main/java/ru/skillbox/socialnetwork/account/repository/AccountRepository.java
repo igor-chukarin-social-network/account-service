@@ -7,12 +7,16 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import ru.skillbox.socialnetwork.account.entity.AccountEntity;
+import java.util.Optional;
+import java.util.UUID;
 
 import java.util.List;
-import java.util.UUID;
+
 
 @Repository
 public interface AccountRepository extends JpaRepository<AccountEntity, UUID> {
+
+    Optional<AccountEntity> findByEmail(String email);
 
     // Поиск по строке
     @Query("SELECT a FROM AccountEntity a WHERE " +

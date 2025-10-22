@@ -1,17 +1,22 @@
 package ru.skillbox.socialnetwork.account.service;
 
+import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import lombok.extern.slf4j.Slf4j;
 import ru.skillbox.socialnetwork.account.dto.AccountDto;
-import ru.skillbox.socialnetwork.account.dto.AccountStatus;
+import ru.skillbox.socialnetwork.account.dto.AccountStatusResponse;
 import ru.skillbox.socialnetwork.account.dto.ChangedEmailEvent;
 import ru.skillbox.socialnetwork.account.dto.ChangedPasswordEvent;
 import ru.skillbox.socialnetwork.account.dto.search.AccountByFilterDto;
 import ru.skillbox.socialnetwork.account.dto.search.AccountSearchDto;
 import ru.skillbox.socialnetwork.account.entity.AccountEntity;
+import ru.skillbox.socialnetwork.account.entity.AccountStatus;
+import ru.skillbox.socialnetwork.account.events.NewUserRegisteredEvent;
 import ru.skillbox.socialnetwork.account.repository.AccountRepository;
 
 import java.time.LocalDateTime;
@@ -21,17 +26,44 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
+@Slf4j
+
 public class AccountService {
 
     private final AccountRepository accountRepository;
     @Autowired
     private EventPublisher eventPublisher;
 
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
     public AccountService(AccountRepository accountRepository) {
         this.accountRepository = accountRepository;
     }
 
-    
+
+
+    @Transactional
+    public void createAccountFromEvent(NewUserRegisteredEvent event) {
+        log.info("📩 Создаём аккаунт из события: {}", event.getEmail());
+
+        if (accountRepository.findByEmail(event.getEmail()).isPresent()) {
+            log.warn("⚠️ Аккаунт с email {} уже существует", event.getEmail());
+            return;
+        }
+
+        AccountEntity account = AccountEntity.builder()
+                .id(event.getId())
+                .email(event.getEmail())
+                .firstName(event.getFirstName())
+                .lastName(event.getLastName())
+                .password(passwordEncoder.encode(event.getPassword()))
+                .status(AccountStatus.ACTIVE) // Теперь из пакета entity
+                .build();
+
+        accountRepository.save(account);
+        log.info("✅ Аккаунт сохранён: id={}, email={}", account.getId(), account.getEmail());
+    }
 
     /**
      * Получить аккаунт по ID
@@ -184,21 +216,27 @@ public class AccountService {
                 .collect(Collectors.toList());
     }
 
-    public AccountStatus getAccountStatus(UUID id) {
+    public AccountStatusResponse getAccountStatus(UUID id) {
         Optional<AccountEntity> entityOpt = accountRepository.findById(id);
 
         if (entityOpt.isEmpty()) {
-            return new AccountStatus(id, false, false, true); // isNotFound = true
+            return AccountStatusResponse.builder()
+                    .active(false)
+                    .blocked(false)
+                    .deleted(true)
+                    .build();
         }
 
         AccountEntity entity = entityOpt.get();
-        return new AccountStatus(
-                entity.getId(),
-                entity.getIsDeleted(),
-                entity.getIsBlocked(),
-                false // isNotFound = false
-        );
+        AccountStatus status = entity.getStatus();
+
+        return AccountStatusResponse.builder()
+                .active(status == AccountStatus.ACTIVE)
+                .blocked(status == AccountStatus.BLOCKED)
+                .deleted(status == AccountStatus.DELETED)
+                .build();
     }
+
 
     // === Приватные методы маппинга ===
 
