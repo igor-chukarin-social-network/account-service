@@ -37,28 +37,30 @@ services:
       - zookeeper
     ports:
       - "9092:9092"
+      - "9093:9093"
 
     environment:
-      # === Kafka KRaft Mode Configuration (Single Node) ===
+      # === Упрощённая KRaft конфигурация (один узел) ===
       KAFKA_PROCESS_ROLES: broker,controller
       KAFKA_NODE_ID: 1
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka-broker:9093
 
-      # Listeners
-      KAFKA_LISTENERS: PLAINTEXT://kafka-broker:9092,CONTROLLER://kafka-broker:9093
+      # Один listener для всех целей
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
       KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-broker:9092
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
       KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
 
-      # Cluster ID (Base64 encoded)
+      # Cluster ID (Base64: "replication-1")
       CLUSTER_ID: cmVwbGljYXRpb24tMQ==
 
-      # === Other Settings ===
+      # Настройки репликации
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+
     networks:
       - social-network
 
