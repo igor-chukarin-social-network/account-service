@@ -2,6 +2,8 @@ package ru.skillbox.socialnetwork.account.service;
 
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -68,7 +70,9 @@ public class AccountService {
     /**
      * Получить аккаунт по ID
      */
+    @Cacheable(value = "account", key = "#id")
     public AccountDto getAccountById(UUID id) {
+        log.info("🔍 Загрузка аккаунта из БД: {}", id);
         AccountEntity entity = accountRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Account not found"));
         return mapToDto(entity);
@@ -92,6 +96,7 @@ public class AccountService {
     /**
      * Обновить свой профиль
      */
+    @CacheEvict(value = "account", key = "#id")
     public AccountDto updateCurrentAccount(UUID id, AccountDto dto) {
         AccountEntity existing = accountRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Account not found"));
@@ -124,6 +129,7 @@ public class AccountService {
     /**
      * Удалить аккаунт
      */
+    @CacheEvict(value = "account", key = "#id")
     public void deleteAccount(UUID id) {
         if (!accountRepository.existsById(id)) {
             throw new RuntimeException("Account not found");
@@ -144,6 +150,7 @@ public class AccountService {
     /**
      * Блокировать аккаунт
      */
+    @CacheEvict(value = "account", key = "#id")
     public void blockAccount(UUID id) {
         AccountEntity entity = accountRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Account not found"));
@@ -154,6 +161,7 @@ public class AccountService {
     /**
      * Разблокировать аккаунт
      */
+    @CacheEvict(value = "account", key = "#id")
     public void unblockAccount(UUID id) {
         AccountEntity entity = accountRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Account not found"));
@@ -216,6 +224,7 @@ public class AccountService {
                 .collect(Collectors.toList());
     }
 
+    @Cacheable(value = "account_status", key = "#id")
     public AccountStatusResponse getAccountStatus(UUID id) {
         Optional<AccountEntity> entityOpt = accountRepository.findById(id);
 

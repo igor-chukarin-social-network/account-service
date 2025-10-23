@@ -43,6 +43,10 @@ spring:
         service-url:
           defaultZone: ${eureka.client.service-url.defaultZone:http://ms-eureka:8761/eureka/}
 
+  redis:
+    host: redis
+    port: 6379
+
 liquibase:
   change-log: classpath:/db/changelog/db.changelog-master.yaml
 
