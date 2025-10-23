@@ -10,14 +10,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import lombok.extern.slf4j.Slf4j;
-import ru.skillbox.socialnetwork.account.dto.AccountDto;
-import ru.skillbox.socialnetwork.account.dto.AccountStatusResponse;
-import ru.skillbox.socialnetwork.account.dto.ChangedEmailEvent;
-import ru.skillbox.socialnetwork.account.dto.ChangedPasswordEvent;
+import ru.skillbox.socialnetwork.account.dto.*;
 import ru.skillbox.socialnetwork.account.dto.search.AccountByFilterDto;
 import ru.skillbox.socialnetwork.account.dto.search.AccountSearchDto;
 import ru.skillbox.socialnetwork.account.entity.AccountEntity;
-import ru.skillbox.socialnetwork.account.entity.AccountStatus;
 import ru.skillbox.socialnetwork.account.events.NewUserRegisteredEvent;
 import ru.skillbox.socialnetwork.account.repository.AccountRepository;
 
@@ -33,14 +29,18 @@ import java.util.stream.Collectors;
 public class AccountService {
 
     private final AccountRepository accountRepository;
-    @Autowired
-    private EventPublisher eventPublisher;
+    private final AccountValidator accountValidator;
+    private final EventPublisher eventPublisher;
+    private final PasswordEncoder passwordEncoder;
 
-    @Autowired
-    private PasswordEncoder passwordEncoder;
-
-    public AccountService(AccountRepository accountRepository) {
+    public AccountService(AccountRepository accountRepository,
+                          AccountValidator accountValidator,
+                          EventPublisher eventPublisher,
+                          PasswordEncoder passwordEncoder) {
         this.accountRepository = accountRepository;
+        this.accountValidator = accountValidator;
+        this.eventPublisher = eventPublisher;
+        this.passwordEncoder = passwordEncoder;
     }
 
 
@@ -60,11 +60,29 @@ public class AccountService {
                 .firstName(event.getFirstName())
                 .lastName(event.getLastName())
                 .password(passwordEncoder.encode(event.getPassword()))
-                .status(AccountStatus.ACTIVE) // Теперь из пакета entity
+                .isBlocked(false)    // Новый аккаунт не заблокирован
+                .isDeleted(false)    // Новый аккаунт не удален
+                .regDate(LocalDateTime.now())  // Добавляем дату регистрации
+                .createdOn(LocalDateTime.now()) // Добавляем дату создания
                 .build();
 
         accountRepository.save(account);
         log.info("✅ Аккаунт сохранён: id={}, email={}", account.getId(), account.getEmail());
+    }
+
+    /**
+     * Проверка, доступен ли аккаунт для операций (не удален и не заблокирован)
+     */
+    private void checkAccountAvailability(AccountEntity account) {
+        if (Boolean.TRUE.equals(account.getIsDeleted())) {
+            log.warn("🚫 Попытка операции с удаленным аккаунтом: {}", account.getId());
+            throw new RuntimeException("Account is deleted");
+        }
+
+        if (Boolean.TRUE.equals(account.getIsBlocked())) {
+            log.warn("🚫 Попытка операции с заблокированным аккаунтом: {}", account.getId());
+            throw new RuntimeException("Account is blocked");
+        }
     }
 
     /**
@@ -74,7 +92,12 @@ public class AccountService {
     public AccountDto getAccountById(UUID id) {
         log.info("🔍 Загрузка аккаунта из БД: {}", id);
         AccountEntity entity = accountRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Account not found"));
+                .orElseThrow(() -> {
+                    log.error("❌ Аккаунт не найден: {}", id);
+                    return new RuntimeException("Account not found");
+                });
+
+        log.debug("✅ Аккаунт загружен: {} {}", entity.getFirstName(), entity.getLastName());
         return mapToDto(entity);
     }
 
@@ -82,33 +105,71 @@ public class AccountService {
      * Создать новый аккаунт
      */
     public AccountDto createAccount(AccountDto dto) {
+        log.info("🆕 Создание нового аккаунта: {}", dto.getEmail());
+
+        // ВАЛИДАЦИЯ ДАННЫХ
+        accountValidator.validateCreate(dto);
+
         AccountEntity entity = new AccountEntity();
         mapToEntity(dto, entity);
 
         entity.setRegDate(LocalDateTime.now());
         entity.setCreatedOn(LocalDateTime.now());
         entity.setUpdatedOn(LocalDateTime.now());
+        entity.setIsBlocked(false);
+        entity.setIsDeleted(false);
+
+        // Кодируем пароль если он есть
+        if (dto.getPassword() != null) {
+            entity.setPassword(passwordEncoder.encode(dto.getPassword()));
+        }
 
         AccountEntity saved = accountRepository.save(entity);
+        log.info("✅ Аккаунт создан успешно: id={}, email={}", saved.getId(), saved.getEmail());
+
         return mapToDto(saved);
     }
 
     /**
      * Обновить свой профиль
      */
-    @CacheEvict(value = "account", key = "#id")
+    @CacheEvict(cacheNames = {"account", "account_status"}, key = "#id")
     public AccountDto updateCurrentAccount(UUID id, AccountDto dto) {
-        AccountEntity existing = accountRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Account not found"));
+        log.info("✏️ Обновление аккаунта: {}", id);
 
-        // Если меняется пароль
-        if (dto.getPassword() != null && !dto.getPassword().equals(existing.getPassword())) {
+        AccountEntity existing = accountRepository.findById(id)
+                .orElseThrow(() -> {
+                    log.error("❌ Аккаунт не найден для обновления: {}", id);
+                    return new RuntimeException("Account not found");
+                });
+
+        // ПРОВЕРКА ДОСТУПНОСТИ АККАУНТА
+        checkAccountAvailability(existing);
+
+        // ВАЛИДАЦИЯ ДАННЫХ ДЛЯ ОБНОВЛЕНИЯ
+        accountValidator.validateUpdate(dto, existing.getEmail());
+
+// Если меняется пароль
+        if (dto.getPassword() != null && !dto.getPassword().isEmpty()) {
+            // Валидируем пароль
+            accountValidator.validatePassword(dto.getPassword());
+
+            // Кодируем пароль перед сохранением
+            String encodedPassword = passwordEncoder.encode(dto.getPassword());
+            existing.setPassword(encodedPassword);
+
             eventPublisher.sendPasswordChangedEvent(new ChangedPasswordEvent(
-                    dto.getPassword(),
+                    encodedPassword,
                     existing.getEmail(),
                     id
             ));
         }
+
+// Остальные поля маппим как обычно (пароль НЕ маппится в mapToEntity)
+        mapToEntity(dto, existing);
+
+// Остальные поля маппим как обычно (без пароля)
+        mapToEntity(dto, existing);
 
         // Если меняется email
         if (dto.getEmail() != null && !dto.getEmail().equals(existing.getEmail())) {
@@ -129,12 +190,22 @@ public class AccountService {
     /**
      * Удалить аккаунт
      */
-    @CacheEvict(value = "account", key = "#id")
+    @CacheEvict(cacheNames = {"account", "account_status"}, key = "#id")
     public void deleteAccount(UUID id) {
-        if (!accountRepository.existsById(id)) {
-            throw new RuntimeException("Account not found");
-        }
-        accountRepository.deleteById(id);
+        log.info("🗑️ Удаление аккаунта: {}", id);
+
+        AccountEntity entity = accountRepository.findById(id)
+                .orElseThrow(() -> {
+                    log.error("❌ Аккаунт не найден для удаления: {}", id);
+                    return new RuntimeException("Account not found");
+                });
+
+        // Вместо физического удаления помечаем как удаленный (soft delete)
+        entity.setIsDeleted(true);
+        entity.setUpdatedOn(LocalDateTime.now());
+        accountRepository.save(entity);
+
+        log.info("✅ Аккаунт помечен как удаленный: {}", id);
     }
 
     /**
@@ -150,23 +221,41 @@ public class AccountService {
     /**
      * Блокировать аккаунт
      */
-    @CacheEvict(value = "account", key = "#id")
+    @CacheEvict(cacheNames = {"account", "account_status"}, key = "#id")
     public void blockAccount(UUID id) {
+        log.info("🚫 Блокировка аккаунта: {}", id);
+
         AccountEntity entity = accountRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Account not found"));
+                .orElseThrow(() -> {
+                    log.error("❌ Аккаунт не найден для блокировки: {}", id);
+                    return new RuntimeException("Account not found");
+                });
+
         entity.setIsBlocked(true);
+        entity.setUpdatedOn(LocalDateTime.now());
         accountRepository.save(entity);
+
+        log.info("✅ Аккаунт заблокирован: {}", id);
     }
 
     /**
      * Разблокировать аккаунт
      */
-    @CacheEvict(value = "account", key = "#id")
+    @CacheEvict(cacheNames = {"account", "account_status"}, key = "#id")
     public void unblockAccount(UUID id) {
+        log.info("✅ Разблокировка аккаунта: {}", id);
+
         AccountEntity entity = accountRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Account not found"));
+                .orElseThrow(() -> {
+                    log.error("❌ Аккаунт не найден для разблокировки: {}", id);
+                    return new RuntimeException("Account not found");
+                });
+
         entity.setIsBlocked(false);
+        entity.setUpdatedOn(LocalDateTime.now());
         accountRepository.save(entity);
+
+        log.info("✅ Аккаунт разблокирован: {}", id);
     }
 
     /**
@@ -191,6 +280,7 @@ public class AccountService {
                 pageable
         );
 
+        log.info("✅ Найдено {} аккаунтов по фильтру", result.getTotalElements());
         return result.map(this::mapToDto);
     }
 
@@ -226,9 +316,12 @@ public class AccountService {
 
     @Cacheable(value = "account_status", key = "#id")
     public AccountStatusResponse getAccountStatus(UUID id) {
+        log.info("🔍 Получение статуса аккаунта: {}", id);
+
         Optional<AccountEntity> entityOpt = accountRepository.findById(id);
 
         if (entityOpt.isEmpty()) {
+            log.warn("⚠️ Аккаунт не найден, считаем удалённым: {}", id);
             return AccountStatusResponse.builder()
                     .active(false)
                     .blocked(false)
@@ -237,12 +330,19 @@ public class AccountService {
         }
 
         AccountEntity entity = entityOpt.get();
-        AccountStatus status = entity.getStatus();
+
+        // ВЫЧИСЛЯЕМ статус динамически на основе полей isBlocked и isDeleted
+        boolean isBlocked = Boolean.TRUE.equals(entity.getIsBlocked());
+        boolean isDeleted = Boolean.TRUE.equals(entity.getIsDeleted());
+        boolean isActive = !isBlocked && !isDeleted;
+
+        log.debug("📊 Статус аккаунта {}: active={}, blocked={}, deleted={}",
+                id, isActive, isBlocked, isDeleted);
 
         return AccountStatusResponse.builder()
-                .active(status == AccountStatus.ACTIVE)
-                .blocked(status == AccountStatus.BLOCKED)
-                .deleted(status == AccountStatus.DELETED)
+                .active(isActive)
+                .blocked(isBlocked)
+                .deleted(isDeleted)
                 .build();
     }
 
@@ -250,7 +350,7 @@ public class AccountService {
     // === Приватные методы маппинга ===
 
     /**
-     * Преобразует Entity в DTO
+     * Преобразует Entity в DTO (без пароля в ответе)
      */
     private AccountDto mapToDto(AccountEntity entity) {
         AccountDto dto = new AccountDto();
@@ -273,7 +373,7 @@ public class AccountService {
         dto.setCreatedOn(entity.getCreatedOn());
         dto.setUpdatedOn(entity.getUpdatedOn());
         dto.setEmojiStatus(entity.getEmojiStatus());
-        dto.setPassword(entity.getPassword());
+        // Пароль НЕ устанавливаем - он будет null благодаря @JsonIgnore
         return dto;
     }
 
@@ -281,22 +381,24 @@ public class AccountService {
      * Преобразует DTO в Entity (для создания/обновления)
      */
     private void mapToEntity(AccountDto dto, AccountEntity entity) {
-        entity.setEmail(dto.getEmail());
-        entity.setPhone(dto.getPhone());
-        entity.setPhoto(dto.getPhoto());
-        entity.setAbout(dto.getAbout());
-        entity.setCity(dto.getCity());
-        entity.setCountry(dto.getCountry());
-        entity.setFirstName(dto.getFirstName());
-        entity.setLastName(dto.getLastName());
-        entity.setBirthDate(dto.getBirthDate());
-        entity.setLastOnlineTime(dto.getLastOnlineTime());
-        entity.setIsOnline(dto.getIsOnline());
-        entity.setIsBlocked(dto.getIsBlocked());
-        entity.setIsDeleted(dto.getIsDeleted());
-        entity.setPhotoName(dto.getPhotoName());
+        if (dto.getEmail() != null) entity.setEmail(dto.getEmail());
+        if (dto.getPhone() != null) entity.setPhone(dto.getPhone());
+        if (dto.getPhoto() != null) entity.setPhoto(dto.getPhoto());
+        if (dto.getAbout() != null) entity.setAbout(dto.getAbout());
+        if (dto.getCity() != null) entity.setCity(dto.getCity());
+        if (dto.getCountry() != null) entity.setCountry(dto.getCountry());
+        if (dto.getFirstName() != null) entity.setFirstName(dto.getFirstName());
+        if (dto.getLastName() != null) entity.setLastName(dto.getLastName());
+        if (dto.getBirthDate() != null) entity.setBirthDate(dto.getBirthDate());
+        if (dto.getLastOnlineTime() != null) entity.setLastOnlineTime(dto.getLastOnlineTime());
+        if (dto.getIsOnline() != null) entity.setIsOnline(dto.getIsOnline());
+        if (dto.getIsBlocked() != null) entity.setIsBlocked(dto.getIsBlocked());
+        if (dto.getIsDeleted() != null) entity.setIsDeleted(dto.getIsDeleted());
+        if (dto.getPhotoName() != null) entity.setPhotoName(dto.getPhotoName());
+        if (dto.getEmojiStatus() != null) entity.setEmojiStatus(dto.getEmojiStatus());
+
         entity.setUpdatedOn(LocalDateTime.now());
-        entity.setEmojiStatus(dto.getEmojiStatus());
-        entity.setPassword(dto.getPassword());
+
+        // Пароль обрабатываем отдельно в методах сервиса, поэтому здесь НЕ маппим!
     }
 }

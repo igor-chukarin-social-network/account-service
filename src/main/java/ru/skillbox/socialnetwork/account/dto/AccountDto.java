@@ -1,5 +1,7 @@
 package ru.skillbox.socialnetwork.account.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
 import lombok.Getter;
 import lombok.Setter;
@@ -28,8 +30,8 @@ public class AccountDto {
     private LocalDateTime createdOn;
     private LocalDateTime updatedOn;
     private String emojiStatus;
-    @Setter
-    @Getter
-    private String password;
 
+    @JsonIgnore // Пароль не будет включен в JSON ответы
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY) // Но можно принимать в запросах
+    private String password;
 }

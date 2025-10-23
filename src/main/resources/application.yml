@@ -52,10 +52,13 @@ liquibase:
 
 logging:
   level:
-    ru.skillbox.socialnetwork.account: DEBUG
-    org.springframework.web: INFO
+    ru.skillbox.socialnetwork.account: INFO
+    ru.skillbox.socialnetwork.account.service: DEBUG
     org.hibernate.SQL: DEBUG
-    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+    org.springframework.cache: TRACE
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %highlight(%-5level) - %cyan(%logger{36}) - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} - %-5level - %logger{36} - %msg%n"
 
 springdoc:
   server-url: http://185.129.146.54:8765/api/v1/account
