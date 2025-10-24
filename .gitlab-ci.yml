@@ -52,8 +52,9 @@ setup_kafka_acls:
     # Создаём временный config-файл внутри контейнера
     - docker exec kafka-broker sh -c 'echo "bootstrap.servers=kafka-broker:9092" > /tmp/admin-client.properties'
 
-    # Настройка ACL с использованием command-config
+    # Настройка ACL с обязательным authorizer-properties для ZooKeeper
     - docker exec kafka-broker kafka-acls \
+      --authorizer-properties zookeeper.connect=zookeeper:2181 \
       --command-config /tmp/admin-client.properties \
       --bootstrap-server kafka-broker:9092 \
       --add \
@@ -62,6 +63,7 @@ setup_kafka_acls:
       --topic user-topic
 
     - docker exec kafka-broker kafka-acls \
+      --authorizer-properties zookeeper.connect=zookeeper:2181 \
       --command-config /tmp/admin-client.properties \
       --bootstrap-server kafka-broker:9092 \
       --add \
@@ -70,6 +72,7 @@ setup_kafka_acls:
       --topic user-topic
 
     - docker exec kafka-broker kafka-acls \
+      --authorizer-properties zookeeper.connect=zookeeper:2181 \
       --command-config /tmp/admin-client.properties \
       --bootstrap-server kafka-broker:9092 \
       --add \
