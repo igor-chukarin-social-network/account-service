@@ -2,8 +2,6 @@ package ru.skillbox.socialnetwork.account.config;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.Jwts;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -19,9 +17,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
-import java.util.Base64;
 import java.util.Collections;
-import java.util.UUID;
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
@@ -79,19 +75,24 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private String extractUserIdFromToken(String token) {
         try {
-            // Используем тот же секрет что и в MC-AUTH (нужно будет настроить)
-            String jwtSecret = "your-jwt-secret"; // ← Нужно получить из настроек
+            // JWT токен состоит из 3 частей: header.payload.signature
+            String[] chunks = token.split("\\.");
 
-            Claims claims = Jwts.parser()
-                    .setSigningKey(jwtSecret)
-                    .parseClaimsJws(token)
-                    .getBody();
+            // Декодируем payload (вторая часть)
+            String payload = new String(java.util.Base64.getUrlDecoder().decode(chunks[1]));
+
+            // Парсим JSON payload
+            ObjectMapper mapper = new ObjectMapper();
+            JsonNode jsonNode = mapper.readTree(payload);
 
             // userId хранится в поле "sub" (subject)
-            return claims.getSubject();
+            String userId = jsonNode.get("sub").asText();
+
+            log.debug("✅ Extracted userId from JWT: {}", userId);
+            return userId;
 
         } catch (Exception e) {
-            log.error("Failed to extract userId from JWT: {}", e.getMessage());
+            log.error("❌ Failed to extract userId from JWT: {}", e.getMessage());
             throw new RuntimeException("Invalid JWT token", e);
         }
     }

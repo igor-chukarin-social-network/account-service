@@ -48,5 +48,33 @@ deploy_to_server:
     # 7. Проверяем результат
     - docker ps | grep mc-account
 
+setup_kafka_acls:
+  stage: deploy
+  script:
+    - echo "🔐 Setting up Kafka ACL permissions..."
+    - |
+      docker exec kafka-broker kafka-acls.sh \
+        --bootstrap-server localhost:9092 \
+        --add \
+        --allow-principal User:mc-authentication \
+        --operation Write \
+        --topic user-topic
+    - |
+      docker exec kafka-broker kafka-acls.sh \
+        --bootstrap-server localhost:9092 \
+        --add \
+        --allow-principal User:mc-account \
+        --operation Read \
+        --topic user-topic
+    - |
+      docker exec kafka-broker kafka-acls.sh \
+        --bootstrap-server localhost:9092 \
+        --add \
+        --deny-principal User:* \
+        --operation All \
+        --topic user-topic
+    - echo "✅ Kafka ACL permissions configured!"
   only:
     - master
+  when: manual  # ← Можно запускать вручную из GitLab UI
+

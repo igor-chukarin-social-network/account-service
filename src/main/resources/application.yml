@@ -2,7 +2,7 @@ server:
   port: 8088
 
 auth:
-  url: http://localhost:8080
+  url: ${AUTH_URL:http://mc-authentication:8080}
 
 spring:
   application:

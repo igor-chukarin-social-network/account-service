@@ -313,14 +313,14 @@ public class AccountService {
                 .collect(Collectors.toList());
     }
 
-    public AccountStatusRecord getAccountStatus(UUID id) {
+    public AccountStatus getAccountStatus(UUID id) {
         log.info("🔍 Получение статуса аккаунта: {}", id);
 
         Optional<AccountEntity> entityOpt = accountRepository.findById(id);
 
         if (entityOpt.isEmpty()) {
             log.warn("⚠️ Аккаунт не найден: {}", id);
-            return new AccountStatusRecord(id, true, false, true); // isNotFound = true
+            return new AccountStatus(id, true, false, true); // isNotFound = true
         }
 
         AccountEntity entity = entityOpt.get();
@@ -329,7 +329,7 @@ public class AccountService {
 
         log.debug("📊 Статус аккаунта {}: deleted={}, blocked={}", id, isDeleted, isBlocked);
 
-        return new AccountStatusRecord(id, isDeleted, isBlocked, false); // isNotFound = false
+        return new AccountStatus(id, isDeleted, isBlocked, false); // isNotFound = false
     }
 
 
