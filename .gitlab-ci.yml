@@ -48,24 +48,35 @@ setup_kafka_acls:
   script:
     - echo "🔐 Настраиваем права доступа Kafka (ACL)..."
     - sleep 30
+
+    # Создаём временный config-файл внутри контейнера
+    - docker exec kafka-broker sh -c 'echo "bootstrap.servers=kafka-broker:9092" > /tmp/admin-client.properties'
+
+    # Настройка ACL с использованием command-config
     - docker exec kafka-broker kafka-acls \
+      --command-config /tmp/admin-client.properties \
       --bootstrap-server kafka-broker:9092 \
       --add \
       --allow-principal User:mc-authentication \
       --operation Write \
       --topic user-topic
+
     - docker exec kafka-broker kafka-acls \
+      --command-config /tmp/admin-client.properties \
       --bootstrap-server kafka-broker:9092 \
       --add \
       --allow-principal User:mc-account \
       --operation Read \
       --topic user-topic
+
     - docker exec kafka-broker kafka-acls \
+      --command-config /tmp/admin-client.properties \
       --bootstrap-server kafka-broker:9092 \
       --add \
       --deny-principal User:* \
       --operation All \
       --topic user-topic
+
     - echo "✅ Права Kafka настроены!"
   only:
     - master
