@@ -1,9 +1,6 @@
 server:
   port: 8088
 
-auth:
-  url: ${AUTH_URL:http://mc-authentication:8080}
-
 spring:
   application:
     name: mc-account
@@ -35,7 +32,7 @@ spring:
         spring:
           json:
             trusted:
-              packages: "ru.skillbox.socialnetwork.account.events"
+              packages: ru.skillbox.socialnetwork.account.events
 
   cloud:
     eureka:
@@ -47,11 +44,10 @@ spring:
     host: redis
     port: 6379
 
-  feign:
-    client:
-      config:
-        auth-service:
-          url: http://localhost:8081  # URL микросервиса аутентификации
+# Новая секция — URL для Feign клиента
+auth:
+  service:
+    url: http://ms-authentication:8081
 
 liquibase:
   change-log: classpath:/db/changelog/db.changelog-master.yaml

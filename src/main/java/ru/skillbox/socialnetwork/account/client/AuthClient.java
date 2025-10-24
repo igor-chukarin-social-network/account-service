@@ -9,14 +9,14 @@ import org.springframework.web.bind.annotation.RequestHeader;
  * Feign клиент для взаимодействия с сервисом аутентификации
  *
  * @FeignClient - аннотация Spring Cloud OpenFeign, которая:
- *   - name = "auth-service" - идентификатор сервиса в service discovery (Eureka)
- *   - url = "${feign.client.config.auth-service.url}" - URL сервиса аутентификации из конфигурации
+ *   - name = "auth-client" - логическое имя клиента
+ *   - url = "${auth.service.url}" - динамический URL из конфигурации
  *
  * Этот клиент автоматически генерирует реализацию для вызовов REST API
  */
 @FeignClient(
-        name = "auth-service",
-        url = "${feign.client.config.auth-service.url}"
+        name = "auth-client",
+        url = "${auth.service.url:http://ms-authentication:8081}"
 )
 public interface AuthClient {
 
@@ -25,9 +25,6 @@ public interface AuthClient {
      *
      * @param token - JWT токен в формате "Bearer {token}"
      * @return ResponseEntity<Void> - если токен валиден, возвращает 200 OK, иначе ошибку
-     *
-     * @GetMapping - указывает что это GET запрос
-     * @RequestHeader - передает заголовок Authorization с токеном
      */
     @GetMapping("/api/v1/auth/validate")
     ResponseEntity<Void> validateToken(@RequestHeader("Authorization") String token);
