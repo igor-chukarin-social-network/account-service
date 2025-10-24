@@ -1,0 +1,70 @@
+server:
+  port: 8088
+
+auth:
+  url: ${AUTH_URL:http://mc-authentication:8080}
+
+spring:
+  application:
+    name: mc-account
+
+  datasource:
+    url: jdbc:postgresql://postgres-db:5432/account_db
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: none
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+    open-in-view: false
+
+  kafka:
+    bootstrap-servers: kafka-broker:9092
+    consumer:
+      group-id: mc-account-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring:
+          json:
+            trusted:
+              packages: "ru.skillbox.socialnetwork.account.events"
+
+  cloud:
+    eureka:
+      client:
+        service-url:
+          defaultZone: ${eureka.client.service-url.defaultZone:http://ms-eureka:8761/eureka/}
+
+  redis:
+    host: redis
+    port: 6379
+
+  feign:
+    client:
+      config:
+        auth-service:
+          url: http://localhost:8081  # URL микросервиса аутентификации
+
+liquibase:
+  change-log: classpath:/db/changelog/db.changelog-master.yaml
+
+logging:
+  level:
+    ru.skillbox.socialnetwork.account: INFO
+    ru.skillbox.socialnetwork.account.service: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.springframework.cache: TRACE
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %highlight(%-5level) - %cyan(%logger{36}) - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} - %-5level - %logger{36} - %msg%n"
+
+springdoc:
+  server-url: http://185.129.146.54:8765/api/v1/account
