@@ -2,6 +2,8 @@ package ru.skillbox.socialnetwork.account.config;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -34,44 +36,36 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                     HttpServletResponse response,
                                     FilterChain chain) throws ServletException, IOException {
 
-        // 1. Логируем, что фильтр начал работу
         log.info("JwtAuthenticationFilter: Processing request to {}", request.getRequestURI());
 
-        // 2. Извлекаем токен из заголовка
+        // Извлекаем токен из заголовка
         String token = extractToken(request);
         log.info("JWT Token extracted: {}", token != null ? "present" : "null");
 
         if (token != null) {
             try {
-                // 3. Отправляем токен на проверку в MC-AUTH
-                log.info("Validating token with MC-AUTH service...");
-                JwtValidationResponse validationResponse = jwtClient.validate(token);
+                // ПАРСИМ JWT САМИ (без вызова MC-AUTH)
+                String userId = extractUserIdFromToken(token);
+                log.info("✅ User ID extracted from JWT: {}", userId);
 
-                // 4. Логируем результат проверки
-                log.info("Token validation result: valid={}, userId={}",
-                        validationResponse.isValid(),
-                        validationResponse.getUserId());
+                // Создаем аутентификацию
+                UsernamePasswordAuthenticationToken authentication =
+                        new UsernamePasswordAuthenticationToken(userId, null, Collections.emptyList());
+                authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
-                if (validationResponse.isValid()) {
-                    String userId = validationResponse.getUserId();
-                    UsernamePasswordAuthenticationToken authentication =
-                            new UsernamePasswordAuthenticationToken(userId, null, Collections.emptyList());
-                    SecurityContextHolder.getContext().setAuthentication(authentication);
-                    log.info("User {} successfully authenticated via JWT", userId);
-                } else {
-                    log.warn("Token is invalid or expired");
-                }
+                SecurityContextHolder.getContext().setAuthentication(authentication);
+                log.info("✅ User {} successfully authenticated via JWT", userId);
+
             } catch (Exception e) {
-                // 5. Если произошла ошибка (например, нет связи с MC-AUTH)
-                log.error("Error during JWT validation: {}", e.getMessage(), e);
+                log.error("❌ Error during JWT parsing: {}", e.getMessage());
                 response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                response.getWriter().write("Invalid JWT token");
                 return;
             }
         } else {
             log.debug("No JWT token found in Authorization header");
         }
 
-        // Продолжаем цепочку фильтров
         chain.doFilter(request, response);
     }
 
@@ -83,20 +77,22 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         return null;
     }
 
-    private UUID extractUserIdFromToken(String token) {
-        // Парсим только payload (без проверки подписи)
-        String[] chunks = token.split("\\.");
-        String payload = new String(Base64.getUrlDecoder().decode(chunks[1]));
-
-        ObjectMapper mapper = new ObjectMapper();
-        JsonNode jsonNode;
+    private String extractUserIdFromToken(String token) {
         try {
-            jsonNode = mapper.readTree(payload);
-        } catch (Exception e) {
-            throw new RuntimeException("Cannot parse JWT payload", e);
-        }
+            // Используем тот же секрет что и в MC-AUTH (нужно будет настроить)
+            String jwtSecret = "your-jwt-secret"; // ← Нужно получить из настроек
 
-        String userIdStr = jsonNode.get("userId").asText();
-        return UUID.fromString(userIdStr);
+            Claims claims = Jwts.parser()
+                    .setSigningKey(jwtSecret)
+                    .parseClaimsJws(token)
+                    .getBody();
+
+            // userId хранится в поле "sub" (subject)
+            return claims.getSubject();
+
+        } catch (Exception e) {
+            log.error("Failed to extract userId from JWT: {}", e.getMessage());
+            throw new RuntimeException("Invalid JWT token", e);
+        }
     }
 }

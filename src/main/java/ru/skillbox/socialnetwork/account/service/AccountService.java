@@ -1,7 +1,6 @@
 package ru.skillbox.socialnetwork.account.service;
 
 import jakarta.transaction.Transactional;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
@@ -314,36 +313,23 @@ public class AccountService {
                 .collect(Collectors.toList());
     }
 
-    @Cacheable(value = "account_status", key = "#id")
-    public AccountStatusResponse getAccountStatus(UUID id) {
+    public AccountStatusRecord getAccountStatus(UUID id) {
         log.info("🔍 Получение статуса аккаунта: {}", id);
 
         Optional<AccountEntity> entityOpt = accountRepository.findById(id);
 
         if (entityOpt.isEmpty()) {
-            log.warn("⚠️ Аккаунт не найден, считаем удалённым: {}", id);
-            return AccountStatusResponse.builder()
-                    .active(false)
-                    .blocked(false)
-                    .deleted(true)
-                    .build();
+            log.warn("⚠️ Аккаунт не найден: {}", id);
+            return new AccountStatusRecord(id, true, false, true); // isNotFound = true
         }
 
         AccountEntity entity = entityOpt.get();
-
-        // ВЫЧИСЛЯЕМ статус динамически на основе полей isBlocked и isDeleted
         boolean isBlocked = Boolean.TRUE.equals(entity.getIsBlocked());
         boolean isDeleted = Boolean.TRUE.equals(entity.getIsDeleted());
-        boolean isActive = !isBlocked && !isDeleted;
 
-        log.debug("📊 Статус аккаунта {}: active={}, blocked={}, deleted={}",
-                id, isActive, isBlocked, isDeleted);
+        log.debug("📊 Статус аккаунта {}: deleted={}, blocked={}", id, isDeleted, isBlocked);
 
-        return AccountStatusResponse.builder()
-                .active(isActive)
-                .blocked(isBlocked)
-                .deleted(isDeleted)
-                .build();
+        return new AccountStatusRecord(id, isDeleted, isBlocked, false); // isNotFound = false
     }
 
 

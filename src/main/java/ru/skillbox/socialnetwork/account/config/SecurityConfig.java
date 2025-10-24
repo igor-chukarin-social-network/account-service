@@ -26,8 +26,26 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // === PUBLIC ENDPOINTS (доступны без аутентификации) ===
+                        .requestMatchers("/api/v1/health/**").permitAll()
+                        .requestMatchers("/actuator/health").permitAll()
+                        .requestMatchers("/actuator/info").permitAll()
+                        .requestMatchers("/v3/api-docs/**").permitAll()
+                        .requestMatchers("/swagger-ui/**").permitAll()
+                        .requestMatchers("/swagger-ui.html").permitAll()
+
+                        // Статус аккаунта для других микросервисов
+                        .requestMatchers("/api/v1/account/status/**").permitAll()
+
+                        // === AUTHENTICATED ENDPOINTS (требуют JWT токен) ===
                         .requestMatchers("/api/v1/account/me").authenticated()
-                        .anyRequest().permitAll()
+                        .requestMatchers("/api/v1/account/me/**").authenticated()
+
+                        // === ADMIN ENDPOINTS (можно добавить позже) ===
+                        // .requestMatchers("/api/v1/account/block/**").hasRole("ADMIN")
+
+                        // === ВСЕ ОСТАЛЬНЫЕ ТРЕБУЮТ АУТЕНТИФИКАЦИИ ===
+                        .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 

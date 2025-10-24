@@ -1,8 +1,5 @@
-HELP.md
-target/
-.mvn/wrapper/maven-wrapper.jar
-!**/src/main/**/target/
-!**/src/test/**/target/
+### Custom ###
+.gigaide/
 
 ### STS ###
 .apt_generated
@@ -31,3 +28,5 @@ build/
 
 ### VS Code ###
 .vscode/
+
+

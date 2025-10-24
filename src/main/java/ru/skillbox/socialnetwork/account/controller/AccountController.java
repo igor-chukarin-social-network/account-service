@@ -3,19 +3,23 @@ package ru.skillbox.socialnetwork.account.controller;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import ru.skillbox.socialnetwork.account.dto.AccountDto;
-import ru.skillbox.socialnetwork.account.dto.AccountStatusResponse;
+import ru.skillbox.socialnetwork.account.dto.AccountStatusRecord;
 import ru.skillbox.socialnetwork.account.dto.PageAccountDto;
 import ru.skillbox.socialnetwork.account.dto.search.AccountByFilterDto;
-import ru.skillbox.socialnetwork.account.entity.AccountStatus;
+import ru.skillbox.socialnetwork.account.entity.AccountEntity;
 import ru.skillbox.socialnetwork.account.service.AccountService;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/v1/account")
 @Tag(name = "ACCOUNT_SERVICE", description = "Операции с аккаунтами пользователей")
@@ -135,8 +139,8 @@ public class AccountController {
 
     @GetMapping("/status/{id}")
     @Operation(summary = "Получить статус аккаунта")
-    public ResponseEntity<AccountStatusResponse> getAccountStatus(@PathVariable UUID id) {
-        AccountStatusResponse response = accountService.getAccountStatus(id);
+    public ResponseEntity<AccountStatusRecord> getAccountStatus(@PathVariable UUID id) {
+        AccountStatusRecord response = accountService.getAccountStatus(id);
         return ResponseEntity.ok(response);
     }
 
