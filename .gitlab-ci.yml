@@ -25,22 +25,23 @@ deploy_to_server:
   stage: deploy
   script:
     - echo "🚀 Начинаем безопасное обновление mc-account"
-
-    # Переходим в рабочую директорию
     - cd /home/mvsbx/infrastructure
 
-    # Останавливаем и удаляем ЛЮБОЙ существующий mc-account или mc-account-new
     - echo "🛑 Останавливаем старые контейнеры..."
     - docker stop mc-account || true
-    - docker stop mc-account-new || true
     - docker rm mc-account || true
-    - docker rm mc-account-new || true
 
-    # Принудительно освобождаем порт 9050 (на случай зависшего процесса)
-    - sudo lsof -t -i:9050 | xargs kill -9 || echo "Порт 9050 свободен"
+    # Вместо sudo kill — проверим, кто использует порт, и убьём через docker
+    - |
+      PORT_PID=$(lsof -t -i :9050)
+      if [ -n "$PORT_PID" ]; then
+        echo "⚠️ Порт 9050 занят PID: $PORT_PID"
+        kill -9 $PORT_PID || echo "Не удалось убить процесс через kill, полагаемся на docker rm"
+      else
+        echo "✅ Порт 9050 свободен"
+      fi
 
-    # Запускаем новый контейнер сразу с правильным именем
-    - echo "🟢 Запускаем новый mc-account..."
+    - echo "🟢 Запускаем mc-account..."
     - docker run -d \
       --name mc-account \
       --network infrastructure_social-network \
@@ -52,55 +53,21 @@ deploy_to_server:
       -e EUREKA_CLIENT_FETCH-REGISTRY=true \
       -e SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-db:5432/account_db \
       -e SPRING_DATASOURCE_USERNAME=account_user \
-      -e SPRING_DATASOURCE_PASSWORD=your_secure_password \
-      -e SPRING_KAFKA_BOOTSTRAP-SERVERS=kafka-broker:9092 \
-      $DOCKER_IMAGE
+      -e SPRING_DATASOURCE_PASSWORD=$DB_ACCOUNT_PASSWORD \
+      -e SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka-broker:9092 \
+      vav396/mc-account:latest
 
-    # Ждём запуска приложения через логи (надёжнее, чем curl)
     - |
-      echo "⏳ Ожидаем старта mc-account... (таймаут: 120 секунд)"
+      echo "⏳ Ожидаем запуска приложения..."
       timeout 120 bash -c '
         while ! docker logs mc-account 2>&1 | grep -q "Started McAccountApplication"; do
           sleep 3
         done
       ' || (echo "❌ Время ожидания истекло" && docker logs mc-account --tail 30 && exit 1)
 
-    # Проверяем состояние
-    - echo "✅ Проверяем статус контейнера:"
+    - echo "✅ Проверяем статус:"
     - docker ps | grep mc-account
-    - echo "📄 Последние логи:"
     - docker logs mc-account --tail 20
 
   only:
     - master
-
-# Настройка ACL Kafka (запуск вручную)
-setup_kafka_acls:
-  stage: deploy
-  script:
-    - echo "🔐 Настраиваем права доступа Kafka (ACL)..."
-    - |
-      docker exec kafka-broker kafka-acls.sh \
-        --bootstrap-server localhost:9092 \
-        --add \
-        --allow-principal User:mc-authentication \
-        --operation Write \
-        --topic user-topic
-    - |
-      docker exec kafka-broker kafka-acls.sh \
-        --bootstrap-server localhost:9092 \
-        --add \
-        --allow-principal User:mc-account \
-        --operation Read \
-        --topic user-topic
-    - |
-      docker exec kafka-broker kafka-acls.sh \
-        --bootstrap-server localhost:9092 \
-        --add \
-        --deny-principal User:* \
-        --operation All \
-        --topic user-topic
-    - echo "✅ Права Kafka настроены!"
-  only:
-    - master
-  when: manual
