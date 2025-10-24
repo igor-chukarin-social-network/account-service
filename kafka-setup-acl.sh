@@ -7,7 +7,7 @@ sleep 30
 
 # Настройка ACL для топика user-topic
 # Разрешаем mc-authentication писать в топик
-docker exec kafka-broker kafka-acls.sh \
+docker exec kafka-broker kafka-acls \
   --bootstrap-server localhost:9092 \
   --add \
   --allow-principal User:mc-authentication \
@@ -15,7 +15,7 @@ docker exec kafka-broker kafka-acls.sh \
   --topic user-topic
 
 # Разрешаем mc-account читать из топика
-docker exec kafka-broker kafka-acls.sh \
+docker exec kafka-broker kafka-acls \
   --bootstrap-server localhost:9092 \
   --add \
   --allow-principal User:mc-account \
@@ -23,7 +23,7 @@ docker exec kafka-broker kafka-acls.sh \
   --topic user-topic
 
 # Запрещаем всем остальным доступ к топику
-docker exec kafka-broker kafka-acls.sh \
+docker exec kafka-broker kafka-acls \
   --bootstrap-server localhost:9092 \
   --add \
   --deny-principal User:* \

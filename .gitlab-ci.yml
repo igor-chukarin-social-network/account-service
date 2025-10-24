@@ -47,27 +47,25 @@ setup_kafka_acls:
   stage: deploy
   script:
     - echo "🔐 Настраиваем права доступа Kafka (ACL)..."
-    - |
-      docker exec kafka-broker kafka-acls.sh \
-        --bootstrap-server localhost:9092 \
-        --add \
-        --allow-principal User:mc-authentication \
-        --operation Write \
-        --topic user-topic
-    - |
-      docker exec kafka-broker kafka-acls.sh \
-        --bootstrap-server localhost:9092 \
-        --add \
-        --allow-principal User:mc-account \
-        --operation Read \
-        --topic user-topic
-    - |
-      docker exec kafka-broker kafka-acls.sh \
-        --bootstrap-server localhost:9092 \
-        --add \
-        --deny-principal User:* \
-        --operation All \
-        --topic user-topic
+    - sleep 30
+    - docker exec kafka-broker kafka-acls \
+      --bootstrap-server localhost:9092 \
+      --add \
+      --allow-principal User:mc-authentication \
+      --operation Write \
+      --topic user-topic
+    - docker exec kafka-broker kafka-acls \
+      --bootstrap-server localhost:9092 \
+      --add \
+      --allow-principal User:mc-account \
+      --operation Read \
+      --topic user-topic
+    - docker exec kafka-broker kafka-acls \
+      --bootstrap-server localhost:9092 \
+      --add \
+      --deny-principal User:* \
+      --operation All \
+      --topic user-topic
     - echo "✅ Права Kafka настроены!"
   only:
     - master
