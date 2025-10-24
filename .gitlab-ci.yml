@@ -32,7 +32,7 @@ deploy_to_server:
     - echo "🔐 Проверяем наличие пароля от БД..."
     - if [ -z "$DB_ACCOUNT_PASSWORD" ]; then echo "❌ DB_ACCOUNT_PASSWORD не задана!"; exit 1; else echo "✅ Пароль есть, продолжаем..."; fi
     - echo "🟢 Запускаем новый mc-account..."
-    - docker run -d --name mc-account --network infrastructure_social-network -p 9050:8080 -e SPRING_PROFILES_ACTIVE=prod -e SERVER_PORT=8080 -e EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://ms-eureka:8761/eureka/ -e EUREKA_CLIENT_REGISTER-WITH-EUREKA=true -e EUREKA_CLIENT_FETCH-REGISTRY=true -e SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-db:5432/account_db -e SPRING_DATASOURCE_USERNAME=account_user -e SPRING_DATASOURCE_PASSWORD=$DB_ACCOUNT_PASSWORD -e SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka-broker:9092 vav396/mc-account:latest
+    - docker run -d --name mc-account --network infrastructure_social-network -p 9050:8080 -e SPRING_PROFILES_ACTIVE=prod -e SERVER_PORT=8080 -e EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://ms-eureka:8761/eureka/ -e EUREKA_CLIENT_REGISTER-WITH-EUREKA=true -e EUREKA_CLIENT_FETCH-REGISTRY=true -e SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-db:5432/account_db -e SPRING_DATASOURCE_USERNAME=postgres -e SPRING_DATASOURCE_PASSWORD=$DB_ACCOUNT_PASSWORD -e SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka-broker:9092 vav396/mc-account:latest
     - |
       echo "⏳ Ожидаем запуска приложения..."
       timeout 120 bash -c 'while ! docker logs mc-account 2>&1 | grep -q "Started McAccountApplication"; do sleep 3; done' || (echo "❌ Время ожидания истекло" && docker logs mc-account --tail 30 && exit 1)
