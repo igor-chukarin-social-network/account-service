@@ -27,21 +27,12 @@ deploy_to_server:
     - echo "🚀 Начинаем безопасное обновление mc-account"
     - cd /home/mvsbx/infrastructure
 
-    - echo "🛑 Останавливаем старые контейнеры..."
+    - echo "🛑 Останавливаем и удаляем старый контейнер..."
     - docker stop mc-account || true
     - docker rm mc-account || true
+    # Не используем lsof — полагаемся на Docker
 
-    # Вместо sudo kill — проверим, кто использует порт, и убьём через docker
-    - |
-      PORT_PID=$(lsof -t -i :9050)
-      if [ -n "$PORT_PID" ]; then
-        echo "⚠️ Порт 9050 занят PID: $PORT_PID"
-        kill -9 $PORT_PID || echo "Не удалось убить процесс через kill, полагаемся на docker rm"
-      else
-        echo "✅ Порт 9050 свободен"
-      fi
-
-    - echo "🟢 Запускаем mc-account..."
+    - echo "🟢 Запускаем новый mc-account..."
     - docker run -d \
       --name mc-account \
       --network infrastructure_social-network \
@@ -71,3 +62,34 @@ deploy_to_server:
 
   only:
     - master
+
+# Настройка ACL Kafka (запуск вручную)
+setup_kafka_acls:
+  stage: deploy
+  script:
+    - echo "🔐 Настраиваем права доступа Kafka (ACL)..."
+    - |
+      docker exec kafka-broker kafka-acls.sh \
+        --bootstrap-server localhost:9092 \
+        --add \
+        --allow-principal User:mc-authentication \
+        --operation Write \
+        --topic user-topic
+    - |
+      docker exec kafka-broker kafka-acls.sh \
+        --bootstrap-server localhost:9092 \
+        --add \
+        --allow-principal User:mc-account \
+        --operation Read \
+        --topic user-topic
+    - |
+      docker exec kafka-broker kafka-acls.sh \
+        --bootstrap-server localhost:9092 \
+        --add \
+        --deny-principal User:* \
+        --operation All \
+        --topic user-topic
+    - echo "✅ Права Kafka настроены!"
+  only:
+    - master
+  when: manual
