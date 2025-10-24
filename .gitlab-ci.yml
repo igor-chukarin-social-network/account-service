@@ -8,6 +8,7 @@ variables:
   SERVER_HOST: 185.129.146.54
   SERVER_PORT: 2222
 
+# Сборка и публикация образа
 build_image:
   stage: build
   image: maven:3.8.6-openjdk-11
@@ -19,39 +20,65 @@ build_image:
   only:
     - master
 
+# Деплой с безопасным переключением
 deploy_to_server:
   stage: deploy
   script:
-    - echo "Начинаем безопасное обновление mc-account"
+    - echo "🚀 Начинаем безопасное обновление mc-account"
+
+    # Переходим в рабочую директорию
     - cd /home/mvsbx/infrastructure
-    - docker pull vav396/mc-account:latest
-    - docker stop mc-account-new || true
-    - docker rm mc-account-new || true
-    - docker run -d --name mc-account-new --network=infrastructure_social-network -p 9050:8080 -e SERVER_PORT=8080 -e eureka.client.service-url.defaultZone=http://ms-eureka:8761/eureka/ -e eureka.client.register-with-eureka=true -e eureka.client.fetch-registry=true vav396/mc-account:latest
 
-    # Ждём запуска с увеличенным таймаутом
-    - |
-      echo "Ждём, пока mc-account-new запустится... (таймаут увеличен до 120 секунд)"
-      timeout 120 bash -c 'until curl -s http://localhost:9050/actuator/health | grep -q "UP"; do sleep 3; done' || echo "Время ожидания истекло, но продолжаем..."
-
-    # Проверим логи
-    - echo "Проверяем логи mc-account-new на предмет ошибок..."
-    - docker logs mc-account-new --tail 50
-
-    # 5. Останавливаем и удаляем СТАРЫЙ контейнер
+    # Останавливаем и удаляем ЛЮБОЙ существующий mc-account или mc-account-new
+    - echo "🛑 Останавливаем старые контейнеры..."
     - docker stop mc-account || true
+    - docker stop mc-account-new || true
     - docker rm mc-account || true
+    - docker rm mc-account-new || true
 
-    # 6. Переименовываем новый контейнер в основной
-    - docker rename mc-account-new mc-account
+    # Принудительно освобождаем порт 9050 (на случай зависшего процесса)
+    - sudo lsof -t -i:9050 | xargs kill -9 || echo "Порт 9050 свободен"
 
-    # 7. Проверяем результат
+    # Запускаем новый контейнер сразу с правильным именем
+    - echo "🟢 Запускаем новый mc-account..."
+    - docker run -d \
+      --name mc-account \
+      --network infrastructure_social-network \
+      -p 9050:8080 \
+      -e SPRING_PROFILES_ACTIVE=prod \
+      -e SERVER_PORT=8080 \
+      -e EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://ms-eureka:8761/eureka/ \
+      -e EUREKA_CLIENT_REGISTER-WITH-EUREKA=true \
+      -e EUREKA_CLIENT_FETCH-REGISTRY=true \
+      -e SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-db:5432/account_db \
+      -e SPRING_DATASOURCE_USERNAME=account_user \
+      -e SPRING_DATASOURCE_PASSWORD=your_secure_password \
+      -e SPRING_KAFKA_BOOTSTRAP-SERVERS=kafka-broker:9092 \
+      $DOCKER_IMAGE
+
+    # Ждём запуска приложения через логи (надёжнее, чем curl)
+    - |
+      echo "⏳ Ожидаем старта mc-account... (таймаут: 120 секунд)"
+      timeout 120 bash -c '
+        while ! docker logs mc-account 2>&1 | grep -q "Started McAccountApplication"; do
+          sleep 3
+        done
+      ' || (echo "❌ Время ожидания истекло" && docker logs mc-account --tail 30 && exit 1)
+
+    # Проверяем состояние
+    - echo "✅ Проверяем статус контейнера:"
     - docker ps | grep mc-account
+    - echo "📄 Последние логи:"
+    - docker logs mc-account --tail 20
 
+  only:
+    - master
+
+# Настройка ACL Kafka (запуск вручную)
 setup_kafka_acls:
   stage: deploy
   script:
-    - echo "🔐 Setting up Kafka ACL permissions..."
+    - echo "🔐 Настраиваем права доступа Kafka (ACL)..."
     - |
       docker exec kafka-broker kafka-acls.sh \
         --bootstrap-server localhost:9092 \
@@ -73,8 +100,7 @@ setup_kafka_acls:
         --deny-principal User:* \
         --operation All \
         --topic user-topic
-    - echo "✅ Kafka ACL permissions configured!"
+    - echo "✅ Права Kafka настроены!"
   only:
     - master
-  when: manual  # ← Можно запускать вручную из GitLab UI
-
+  when: manual
