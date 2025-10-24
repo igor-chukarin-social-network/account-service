@@ -30,12 +30,11 @@ deploy_to_server:
     - echo "🛑 Останавливаем и удаляем старый контейнер..."
     - docker stop mc-account || true
     - docker rm mc-account || true
-    # Не используем lsof — полагаемся на Docker
 
     - echo "🟢 Запускаем новый mc-account..."
     - docker run -d \
       --name mc-account \
-      --network infrastructure_social-network \
+      --network=infrastructure_social-network \
       -p 9050:8080 \
       -e SPRING_PROFILES_ACTIVE=prod \
       -e SERVER_PORT=8080 \
