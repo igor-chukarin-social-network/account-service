@@ -38,13 +38,12 @@ spring:
     eureka:
       client:
         service-url:
-          defaultZone: ${eureka.client.service-url.defaultZone:http://ms-eureka:8761/eureka/}
+          defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE:http://ms-eureka:8761/eureka/}
 
   redis:
     host: redis
     port: 6379
 
-# Новая секция — URL для Feign клиента
 auth:
   service:
     url: http://ms-authentication:8081
