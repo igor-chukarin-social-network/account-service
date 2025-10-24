@@ -32,20 +32,7 @@ deploy_to_server:
     - docker rm mc-account || true
 
     - echo "🟢 Запускаем новый mc-account..."
-    - docker run -d \
-      --name mc-account \
-      --network=infrastructure_social-network \
-      -p 9050:8080 \
-      -e SPRING_PROFILES_ACTIVE=prod \
-      -e SERVER_PORT=8080 \
-      -e EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://ms-eureka:8761/eureka/ \
-      -e EUREKA_CLIENT_REGISTER-WITH-EUREKA=true \
-      -e EUREKA_CLIENT_FETCH-REGISTRY=true \
-      -e SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-db:5432/account_db \
-      -e SPRING_DATASOURCE_USERNAME=account_user \
-      -e SPRING_DATASOURCE_PASSWORD=$DB_ACCOUNT_PASSWORD \
-      -e SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka-broker:9092 \
-      vav396/mc-account:latest
+    - docker run -d --name mc-account --network=infrastructure_social-network -p 9050:8080 -e SPRING_PROFILES_ACTIVE=prod -e SERVER_PORT=8080 -e EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://ms-eureka:8761/eureka/ -e EUREKA_CLIENT_REGISTER-WITH-EUREKA=true -e EUREKA_CLIENT_FETCH-REGISTRY=true -e SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-db:5432/account_db -e SPRING_DATASOURCE_USERNAME=account_user -e SPRING_DATASOURCE_PASSWORD=$DB_ACCOUNT_PASSWORD -e SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka-broker:9092 vav396/mc-account:latest
 
     - |
       echo "⏳ Ожидаем запуска приложения..."
