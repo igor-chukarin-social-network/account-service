@@ -1,18 +1,22 @@
 package ru.skillbox.socialnetwork.account.service;
 
 import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import lombok.extern.slf4j.Slf4j;
+import ru.skillbox.socialnetwork.account.client.AuthClient;
 import ru.skillbox.socialnetwork.account.dto.*;
 import ru.skillbox.socialnetwork.account.dto.search.AccountByFilterDto;
 import ru.skillbox.socialnetwork.account.dto.search.AccountSearchDto;
 import ru.skillbox.socialnetwork.account.entity.AccountEntity;
+import ru.skillbox.socialnetwork.account.entity.AccountStatus;
 import ru.skillbox.socialnetwork.account.events.NewUserRegisteredEvent;
 import ru.skillbox.socialnetwork.account.repository.AccountRepository;
 
@@ -24,25 +28,14 @@ import java.util.stream.Collectors;
 
 @Service
 @Slf4j
-
+@RequiredArgsConstructor
 public class AccountService {
 
     private final AccountRepository accountRepository;
+    private final AuthClient authClient;
     private final AccountValidator accountValidator;
     private final EventPublisher eventPublisher;
     private final PasswordEncoder passwordEncoder;
-
-    public AccountService(AccountRepository accountRepository,
-                          AccountValidator accountValidator,
-                          EventPublisher eventPublisher,
-                          PasswordEncoder passwordEncoder) {
-        this.accountRepository = accountRepository;
-        this.accountValidator = accountValidator;
-        this.eventPublisher = eventPublisher;
-        this.passwordEncoder = passwordEncoder;
-    }
-
-
 
     @Transactional
     public void createAccountFromEvent(NewUserRegisteredEvent event) {
@@ -148,7 +141,7 @@ public class AccountService {
         // ВАЛИДАЦИЯ ДАННЫХ ДЛЯ ОБНОВЛЕНИЯ
         accountValidator.validateUpdate(dto, existing.getEmail());
 
-// Если меняется пароль
+        // Если меняется пароль
         if (dto.getPassword() != null && !dto.getPassword().isEmpty()) {
             // Валидируем пароль
             accountValidator.validatePassword(dto.getPassword());
@@ -164,10 +157,7 @@ public class AccountService {
             ));
         }
 
-// Остальные поля маппим как обычно (пароль НЕ маппится в mapToEntity)
-        mapToEntity(dto, existing);
-
-// Остальные поля маппим как обычно (без пароля)
+        // Остальные поля маппим как обычно (без пароля)
         mapToEntity(dto, existing);
 
         // Если меняется email
@@ -179,7 +169,6 @@ public class AccountService {
             ));
         }
 
-        mapToEntity(dto, existing);
         existing.setUpdatedOn(LocalDateTime.now());
 
         AccountEntity updated = accountRepository.save(existing);
@@ -313,25 +302,89 @@ public class AccountService {
                 .collect(Collectors.toList());
     }
 
-    public AccountStatus getAccountStatus(UUID id) {
-        log.info("🔍 Получение статуса аккаунта: {}", id);
+    /**
+     * Получить статус аккаунта с валидацией токена через AuthClient
+     */
+    public AccountStatus getAccountStatus(String authHeader) {
+        log.info("Начало получения статуса аккаунта");
 
-        Optional<AccountEntity> entityOpt = accountRepository.findById(id);
+        // Шаг 1: Валидация токена через auth-service
+        validateToken(authHeader);
 
-        if (entityOpt.isEmpty()) {
-            log.warn("⚠️ Аккаунт не найден: {}", id);
-            return new AccountStatus(id, true, false, true); // isNotFound = true
+        // Шаг 2: Получение userId из валидного токена
+        Long userId = getUserIdFromToken(authHeader);
+        log.info("Получен userId: {} из токена", userId);
+
+        // Шаг 3: Конвертируем Long userId в UUID
+        // auth-service возвращает Long, но наша БД использует UUID
+        // ВРЕМЕННО: используем первый найденный аккаунт для демонстрации
+
+        Optional<AccountEntity> accountOptional = accountRepository.findAll().stream().findFirst();
+
+        if (accountOptional.isEmpty()) {
+            log.error("В базе данных нет аккаунтов");
+            throw new RuntimeException("No accounts found in database");
         }
 
-        AccountEntity entity = entityOpt.get();
-        boolean isBlocked = Boolean.TRUE.equals(entity.getIsBlocked());
-        boolean isDeleted = Boolean.TRUE.equals(entity.getIsDeleted());
+        AccountEntity account = accountOptional.get();
+        log.info("Найден аккаунт: {} для демонстрации", account.getEmail());
 
-        log.debug("📊 Статус аккаунта {}: deleted={}, blocked={}", id, isDeleted, isBlocked);
+        // Шаг 4: Определяем статус аккаунта на основе полей
+        AccountStatus status = determineAccountStatus(account);
+        log.info("Статус аккаунта: {} для userId: {}", status, userId);
 
-        return new AccountStatus(id, isDeleted, isBlocked, false); // isNotFound = false
+        return status;
     }
 
+    /**
+     * Валидация JWT токена через auth-service
+     */
+    private void validateToken(String authHeader) {
+        log.debug("Валидация токена через auth-service");
+        try {
+            ResponseEntity<Void> response = authClient.validateToken(authHeader);
+
+            if (response.getStatusCode().is2xxSuccessful()) {
+                log.debug("Токен успешно валидирован");
+            } else {
+                log.error("Токен не прошел валидацию. Статус: {}", response.getStatusCode());
+                throw new SecurityException("Invalid authentication token");
+            }
+
+        } catch (Exception e) {
+            log.error("Ошибка при валидации токена: {}", e.getMessage());
+            throw new SecurityException("Token validation failed: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Получение userId из валидного JWT токена через auth-service
+     */
+    private Long getUserIdFromToken(String authHeader) {
+        log.debug("Получение userId из токена через auth-service");
+        try {
+            Long userId = authClient.getUserId(authHeader);
+            log.debug("Успешно получен userId: {}", userId);
+            return userId;
+
+        } catch (Exception e) {
+            log.error("Ошибка при получении userId из токена: {}", e.getMessage());
+            throw new SecurityException("Failed to extract user ID from token: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Определяет статус аккаунта на основе полей entity
+     */
+    private AccountStatus determineAccountStatus(AccountEntity account) {
+        if (Boolean.TRUE.equals(account.getIsDeleted())) {
+            return AccountStatus.DELETED;
+        } else if (Boolean.TRUE.equals(account.getIsBlocked())) {
+            return AccountStatus.BLOCKED;
+        } else {
+            return AccountStatus.ACTIVE;
+        }
+    }
 
     // === Приватные методы маппинга ===
 

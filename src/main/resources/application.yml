@@ -47,6 +47,12 @@ spring:
     host: redis
     port: 6379
 
+  feign:
+    client:
+      config:
+        auth-service:
+          url: http://localhost:8081  # URL микросервиса аутентификации
+
 liquibase:
   change-log: classpath:/db/changelog/db.changelog-master.yaml
 
