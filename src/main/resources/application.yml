@@ -38,7 +38,7 @@ spring:
     eureka:
       client:
         service-url:
-          defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE:http://ms-eureka:8761/eureka/}
+          defaultZone: ${eureka.client.service-url.defaultZone:http://ms-eureka:8761/eureka/}
 
   redis:
     host: redis
