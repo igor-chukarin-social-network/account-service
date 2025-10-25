@@ -46,31 +46,38 @@ deploy_to_server:
 setup_kafka_acls:
   stage: deploy
   script:
-    - echo "🔐 Настраиваем права доступа Kafka (ACL)..."
-    - sleep 30
-
-    - docker exec kafka-broker kafka-acls \
-      --authorizer-properties zookeeper.connect=zookeeper:2181 \
-      --add \
-      --allow-principal User:mc-authentication \
-      --operation Write \
-      --topic user-topic
-
-    - docker exec kafka-broker kafka-acls \
-      --authorizer-properties zookeeper.connect=zookeeper:2181 \
-      --add \
-      --allow-principal User:mc-account \
-      --operation Read \
-      --topic user-topic
-
-    - docker exec kafka-broker kafka-acls \
-      --authorizer-properties zookeeper.connect=zookeeper:2181 \
-      --add \
-      --deny-principal User:* \
-      --operation All \
-      --topic user-topic
-
-    - echo "✅ Права Kafka настроены!"
+    - echo "🔐 Setting up Kafka ACL permissions..."
+    - echo "⏳ Waiting for Kafka to start..."
+    - sleep 60
+    - echo "🔍 Checking if Kafka is ready..."
+    - |
+      until docker exec kafka-broker kafka-broker-api-versions --bootstrap-server localhost:9092 >/dev/null 2>&1; do
+        echo "🟡 Waiting for Kafka broker..."
+        sleep 10
+      done
+    - echo "✅ Kafka is ready"
+    - |
+      docker exec kafka-broker kafka-acls \
+        --bootstrap-server localhost:9092 \
+        --add \
+        --allow-principal User:mc-authentication \
+        --operation Write \
+        --topic user-topic
+    - |
+      docker exec kafka-broker kafka-acls \
+        --bootstrap-server localhost:9092 \
+        --add \
+        --allow-principal User:mc-account \
+        --operation Read \
+        --topic user-topic
+    - |
+      docker exec kafka-broker kafka-acls \
+        --bootstrap-server localhost:9092 \
+        --add \
+        --deny-principal User:* \
+        --operation All \
+        --topic user-topic
+    - echo "✅ Kafka ACL permissions configured successfully!"
   only:
     - master
   when: manual
