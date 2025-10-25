@@ -33,7 +33,7 @@ spring:
           spring:
             json:
               trusted:
-                packages: ru.skillbox.socialnetwork.*
+                packages: ru.skillbox.socialnetwork.account.events
 
   cloud:
     eureka:
