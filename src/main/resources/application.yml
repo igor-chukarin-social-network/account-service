@@ -8,7 +8,7 @@ spring:
   datasource:
     url: jdbc:postgresql://postgres-db:5432/account_db
     username: ${SPRING_DATASOURCE_USERNAME:postgres}
-    password: ${SPRING_DATASOURCE_PASSWORD:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:${DB_ACCOUNT_PASSWORD}}
     driver-class-name: org.postgresql.Driver
 
   jpa:
@@ -21,6 +21,7 @@ spring:
         dialect: org.hibernate.dialect.PostgreSQLDialect
     open-in-view: false
 
+spring:
   kafka:
     bootstrap-servers: kafka-broker:9092
     consumer:
@@ -29,16 +30,16 @@ spring:
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
       properties:
-        spring:
-          json:
-            trusted:
-              packages: ru.skillbox.socialnetwork.account.events
+        spring.json.trust.type: ru.skillbox.socialnetwork.authentication.events.NewUserRegisteredEvent
+
 
   cloud:
     eureka:
       client:
         service-url:
           defaultZone: ${eureka.client.service-url.defaultZone:http://ms-eureka:8761/eureka/}
+      instance:
+        prefer-ip-address: false
 
   redis:
     host: redis
@@ -46,7 +47,7 @@ spring:
 
 auth:
   service:
-    url: http://ms-authentication:8081
+    url: http://mc-authentication:8081
 
 liquibase:
   change-log: classpath:/db/changelog/db.changelog-master.yaml

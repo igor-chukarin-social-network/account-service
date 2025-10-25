@@ -23,7 +23,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private static final Logger log = LoggerFactory.getLogger(JwtAuthenticationFilter.class);
 
     @Autowired
-    private AuthClient authClient; // ← Теперь используем правильный клиент
+    private AuthClient authClient;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -33,16 +33,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         log.info("JwtAuthenticationFilter: Processing request to {}", request.getRequestURI());
 
         String token = extractToken(request);
-        log.info("JWT Token extracted: {}", token != null ? "present" : "null");
-
         if (token != null) {
             try {
-                // ✅ Отправляем токен на проверку в mc-authentication
+                // Отправляем токен на валидацию в mc-authentication
                 var bearerToken = "Bearer " + token;
                 var resp = authClient.validateToken(bearerToken);
 
                 if (resp.getStatusCode().is2xxSuccessful()) {
-                    // Токен валиден → получаем userId
                     Long userId = authClient.getUserId(bearerToken);
                     String userIdStr = userId.toString();
 
@@ -60,8 +57,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 response.getWriter().write("Invalid or expired token");
                 return;
             }
-        } else {
-            log.debug("No JWT token found in Authorization header");
         }
 
         chain.doFilter(request, response);
