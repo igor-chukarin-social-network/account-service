@@ -1,17 +1,14 @@
 server:
   port: 8088
 
-auth:
-  url: ${AUTH_URL:http://mc-authentication:8080}
-
 spring:
   application:
     name: mc-account
 
   datasource:
     url: jdbc:postgresql://postgres-db:5432/account_db
-    username: ${DB_USERNAME:postgres}
-    password: ${DB_PASSWORD:postgres}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:${DB_ACCOUNT_PASSWORD}}
     driver-class-name: org.postgresql.Driver
 
   jpa:
@@ -32,26 +29,23 @@ spring:
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
       properties:
-        spring:
-          json:
-            trusted:
-              packages: "ru.skillbox.socialnetwork.account.events"
+        spring.json.trust.type: ru.skillbox.socialnetwork.authentication.events.NewUserRegisteredEvent
 
   cloud:
     eureka:
       client:
         service-url:
           defaultZone: ${eureka.client.service-url.defaultZone:http://ms-eureka:8761/eureka/}
+      instance:
+        prefer-ip-address: false
 
   redis:
     host: redis
     port: 6379
 
-  feign:
-    client:
-      config:
-        auth-service:
-          url: http://localhost:8081  # URL микросервиса аутентификации
+auth:
+  service:
+    url: http://mc-authentication:8081
 
 liquibase:
   change-log: classpath:/db/changelog/db.changelog-master.yaml
