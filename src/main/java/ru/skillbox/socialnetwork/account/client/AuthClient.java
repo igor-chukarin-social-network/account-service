@@ -5,38 +5,24 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 
-/**
- * Feign клиент для взаимодействия с сервисом аутентификации
- *
- * @FeignClient - аннотация Spring Cloud OpenFeign, которая:
- *   - name = "auth-client" - логическое имя клиента
- *   - url = "${auth.service.url}" - динамический URL из конфигурации
- *
- * Этот клиент автоматически генерирует реализацию для вызовов REST API
- */
-@FeignClient(
-        name = "auth-client",
-        url = "${auth.service.url:http://ms-authentication:8081}"
-)
+@FeignClient(name = "auth-client", url = "${auth.service.url:http://ms-authentication:8081}")
 public interface AuthClient {
 
     /**
-     * Валидация JWT токена через auth-service
+     * Проверяет валидность JWT токена через mc-authentication
      *
-     * @param token - JWT токен в формате "Bearer {token}"
-     * @return ResponseEntity<Void> - если токен валиден, возвращает 200 OK, иначе ошибку
+     * @param authorization Bearer токен из заголовка
+     * @return 200 если валиден, 401 если нет
      */
     @GetMapping("/api/v1/auth/validate")
-    ResponseEntity<Void> validateToken(@RequestHeader("Authorization") String token);
+    ResponseEntity<Void> validateToken(@RequestHeader("Authorization") String authorization);
 
     /**
-     * Получение userId из валидного JWT токена
+     * Получает userId из валидного токена
      *
-     * @param token - JWT токен в формате "Bearer {token}"
-     * @return Long - идентификатор пользователя из токена
-     *
-     * Этот метод вызывается ТОЛЬКО после успешной валидации токена
+     * @param authorization Bearer токен
+     * @return Long userId
      */
     @GetMapping("/api/v1/auth/user-id")
-    Long getUserId(@RequestHeader("Authorization") String token);
+    Long getUserId(@RequestHeader("Authorization") String authorization);
 }
