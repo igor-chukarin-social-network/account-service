@@ -21,14 +21,15 @@ spring:
         dialect: org.hibernate.dialect.PostgreSQLDialect
     open-in-view: false
 
-spring:
-  kafka:
-    consumer:
+    kafka:
       bootstrap-servers: kafka-broker:9092
-      group-id: mc-account-group
-      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
-
+      consumer:
+        group-id: mc-account-group
+        auto-offset-reset: earliest
+        key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+        value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+        properties:
+          spring.json.trust.type: ru.skillbox.socialnetwork.authentication.events.NewUserRegisteredEvent
 
   cloud:
     eureka:

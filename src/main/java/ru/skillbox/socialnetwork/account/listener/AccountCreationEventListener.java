@@ -1,8 +1,5 @@
 package ru.skillbox.socialnetwork.account.listener;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -10,42 +7,28 @@ import org.springframework.stereotype.Component;
 import ru.skillbox.socialnetwork.account.service.AccountService;
 import ru.skillbox.socialnetwork.authentication.events.NewUserRegisteredEvent;
 
-
 @Component
 @Slf4j
 @RequiredArgsConstructor
 public class AccountCreationEventListener {
 
     private final AccountService accountService;
-    private final ObjectMapper objectMapper = new ObjectMapper(); // Можно @Autowired
 
-    /**
-     * Принимаем сырой JSON как строку
-     */
     @KafkaListener(
-            topics = "user-topic",
-            groupId = "mc-account-group"
+            topics = "user-topic",               // Точно как в mc-authentication
+            groupId = "mc-account-group"         // Группа потребителей
     )
-    public void handleNewUserRegistration(String eventJson) {
-        log.info("📥 Получено сырое событие из Kafka: {}", eventJson);
+    public void handleNewUserRegistration(NewUserRegisteredEvent event) {
+        log.info("📥 Получено событие о регистрации нового пользователя: email={}, id={}",
+                event.getEmail(), event.getId());
 
         try {
-            // Ручное преобразование строки в объект
-            NewUserRegisteredEvent event = objectMapper.readValue(eventJson, NewUserRegisteredEvent.class);
-
-            log.info("✅ Событие распаршено: email={}, id={}", event.getEmail(), event.getId());
-
             accountService.createAccountFromEvent(event);
-            log.info("✅ Аккаунт успешно создан для: {}", event.getEmail());
-
-        } catch (JsonProcessingException e) {
-            log.error("❌ Ошибка парсинга JSON: {}", e.getMessage());
-            throw new IllegalArgumentException("Невозможно распарсить событие из Kafka", e);
+            log.info("✅ Аккаунт успешно создан для пользователя: {}", event.getEmail());
         } catch (Exception e) {
-            log.error("❌ Ошибка обработки события: {}", e.getMessage());
-            throw e; // Повторная доставка
+            log.error("❌ Ошибка при обработке события для пользователя: {}",
+                    event.getEmail(), e);
+            throw e; // Kafka повторит доставку
         }
     }
-
-
 }
