@@ -28,6 +28,10 @@ spring:
       group-id: mc-account-group
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: ru.skillbox.socialnetwork.authentication.events
+    listener:
+      missing-topics-fatal: false
 
   cloud:
     eureka:
