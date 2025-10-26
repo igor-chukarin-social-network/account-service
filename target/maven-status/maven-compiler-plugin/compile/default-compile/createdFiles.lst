@@ -21,6 +21,7 @@ ru\skillbox\socialnetwork\account\dto\search\AccountSearchDto.class
 ru\skillbox\socialnetwork\account\dto\jwt\JwtValidationResponse.class
 ru\skillbox\socialnetwork\account\dto\AccountResponseDto.class
 ru\skillbox\socialnetwork\authentication\events\NewUserRegisteredEvent$NewUserRegisteredEventBuilder.class
+ru\skillbox\socialnetwork\account\config\JwtAuthenticationFilter$1.class
 ru\skillbox\socialnetwork\account\dto\ChangedEmailEvent.class
 ru\skillbox\socialnetwork\account\entity\AccountEntity.class
 ru\skillbox\socialnetwork\account\dto\AccountFilterDto.class
