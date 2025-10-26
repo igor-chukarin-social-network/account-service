@@ -1,6 +1,5 @@
 package ru.skillbox.socialnetwork.account.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
@@ -8,7 +7,6 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import lombok.extern.slf4j.Slf4j;
@@ -18,12 +16,11 @@ import ru.skillbox.socialnetwork.account.dto.search.AccountByFilterDto;
 import ru.skillbox.socialnetwork.account.dto.search.AccountSearchDto;
 import ru.skillbox.socialnetwork.account.entity.AccountEntity;
 import ru.skillbox.socialnetwork.account.entity.AccountStatus;
-import ru.skillbox.socialnetwork.account.events.NewUserRegisteredEvent;
 import ru.skillbox.socialnetwork.account.repository.AccountRepository;
+import ru.skillbox.socialnetwork.authentication.events.NewUserRegisteredEvent;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 

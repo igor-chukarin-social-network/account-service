@@ -21,7 +21,6 @@ C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\ac
 C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\account\dto\search\AccountSearchDto.java
 C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\account\entity\AccountEntity.java
 C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\account\entity\AccountStatus.java
-C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\account\events\NewUserRegisteredEvent.java
 C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\account\exception\GlobalExceptionHandler.java
 C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\account\exception\ValidationException.java
 C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\account\listener\AccountCreationEventListener.java
@@ -31,3 +30,5 @@ C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\ac
 C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\account\service\AccountService.java
 C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\account\service\AccountValidator.java
 C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\account\service\EventPublisher.java
+C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\authentication\entities\user\RoleType.java
+C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\authentication\events\NewUserRegisteredEvent.java
