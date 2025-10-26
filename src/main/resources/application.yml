@@ -21,7 +21,6 @@ spring:
         dialect: org.hibernate.dialect.PostgreSQLDialect
     open-in-view: false
 
-  spring:
     kafka:
       bootstrap-servers: kafka-broker:9092
       consumer:
@@ -30,10 +29,7 @@ spring:
         key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
         value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
         properties:
-          spring:
-            json:
-              trusted:
-                packages: ru.skillbox.socialnetwork.account.events
+          spring.json.trust.type: ru.skillbox.socialnetwork.authentication.events.NewUserRegisteredEvent
 
   cloud:
     eureka:

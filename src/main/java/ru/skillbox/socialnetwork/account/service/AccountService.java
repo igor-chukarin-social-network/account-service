@@ -342,7 +342,7 @@ public class AccountService {
     private void validateToken(String authHeader) {
         log.debug("Валидация токена через auth-service");
         try {
-            ResponseEntity<Void> response = authClient.validateToken(authHeader);
+            ResponseEntity<Boolean> response = authClient.validateToken(authHeader);
 
             if (response.getStatusCode().is2xxSuccessful()) {
                 log.debug("Токен успешно валидирован");
@@ -363,7 +363,7 @@ public class AccountService {
     private Long getUserIdFromToken(String authHeader) {
         log.debug("Получение userId из токена через auth-service");
         try {
-            Long userId = authClient.getUserId(authHeader);
+            Long userId = authClient.getUserId(authHeader).getBody();
             log.debug("Успешно получен userId: {}", userId);
             return userId;
 

@@ -5,6 +5,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
@@ -35,13 +36,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String token = extractToken(request);
         if (token != null) {
             try {
-                // Отправляем токен на валидацию в mc-authentication
-                var bearerToken = "Bearer " + token;
-                var resp = authClient.validateToken(bearerToken);
+                // Передаём чистый токен как параметр запроса ?token=...
+                ResponseEntity<Boolean> validationResponse = authClient.validateToken(token);
 
-                if (resp.getStatusCode().is2xxSuccessful()) {
-                    Long userId = authClient.getUserId(bearerToken);
-                    String userIdStr = userId.toString();
+                if (validationResponse.getStatusCode().is2xxSuccessful() && Boolean.TRUE.equals(validationResponse.getBody())) {
+                    // Токен валиден, получаем userId
+                    ResponseEntity<Long> idResponse = authClient.getUserId(token);
+                    String userIdStr = idResponse.getBody().toString();
 
                     log.info("✅ Token validated by mc-authentication. User ID: {}", userIdStr);
 
@@ -52,7 +53,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     SecurityContextHolder.getContext().setAuthentication(authentication);
                 }
             } catch (Exception e) {
-                log.error("❌ Failed to validate token via mc-authentication: {}", e.getMessage());
+                log.error("❌ Failed to validate token via mc-authentication: {}", e.getMessage(), e);
                 response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                 response.getWriter().write("Invalid or expired token");
                 return;
