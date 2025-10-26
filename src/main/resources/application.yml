@@ -21,15 +21,18 @@ spring:
         dialect: org.hibernate.dialect.PostgreSQLDialect
     open-in-view: false
 
-    kafka:
+  kafka:
+    consumer:
       bootstrap-servers: kafka-broker:9092
-      consumer:
-        group-id: mc-account-group
-        auto-offset-reset: earliest
-        key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-        value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
-        properties:
-          spring.json.trust.type: ru.skillbox.socialnetwork.authentication.events.NewUserRegisteredEvent
+      group-id: mc-account-group
+      # Используем StringDeserializer вместо JsonDeserializer
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      properties:
+        # Указываем, что доверяем всем типам (поскольку мы сами будем парсить JSON)
+        spring.json.trusted.packages: "*"
+    listener:
+      missing-topics-fatal: false
 
   cloud:
     eureka:
