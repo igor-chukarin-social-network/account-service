@@ -81,13 +81,24 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             // Декодируем payload (вторая часть)
             String payloadJson = new String(java.util.Base64.getUrlDecoder().decode(parts[1]));
 
-            // Парсим JSON и извлекаем subject (обычно это userId)
+            // Создаём ObjectMapper
             com.fasterxml.jackson.databind.ObjectMapper mapper = new ObjectMapper();
-            Claims claims = mapper.readValue(payloadJson, Claims.class);
-            String subject = claims.getSubject();
+
+            // Парсим JSON в Map<String, Object>
+            java.util.Map<String, Object> claims = mapper.readValue(payloadJson,
+                    new com.fasterxml.jackson.core.type.TypeReference<java.util.HashMap<String, Object>>() {});
+
+            // Извлекаем поле 'sub' (subject), которое содержит userId
+            String subject = (String) claims.get("sub");
+
+            if (subject == null || subject.isBlank()) {
+                throw new RuntimeException("Subject (sub) is missing in the token");
+            }
 
             return UUID.fromString(subject);
+
         } catch (Exception e) {
+            log.error("Failed to extract user ID from token", e);
             throw new RuntimeException("Failed to extract user ID from token", e);
         }
     }
