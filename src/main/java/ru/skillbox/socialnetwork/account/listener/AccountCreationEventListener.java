@@ -4,8 +4,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
-import ru.skillbox.socialnetwork.account.events.NewUserRegisteredEvent;
 import ru.skillbox.socialnetwork.account.service.AccountService;
+import ru.skillbox.socialnetwork.account.events.NewUserRegisteredEvent;
 
 @Component
 @Slf4j

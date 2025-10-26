@@ -4,7 +4,6 @@ ru\skillbox\socialnetwork\account\service\AccountService.class
 ru\skillbox\socialnetwork\account\listener\AccountCreationEventListener.class
 ru\skillbox\socialnetwork\account\dto\search\AccountByFilterDto.class
 ru\skillbox\socialnetwork\account\exception\ValidationException.class
-ru\skillbox\socialnetwork\account\events\NewUserRegisteredEvent$NewUserRegisteredEventBuilder.class
 ru\skillbox\socialnetwork\account\config\JwtValidationResponse.class
 ru\skillbox\socialnetwork\account\entity\AccountEntity$AccountEntityBuilder.class
 ru\skillbox\socialnetwork\account\dto\jwt\ValidateRequest.class
