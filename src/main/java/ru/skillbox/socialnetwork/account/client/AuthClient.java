@@ -9,20 +9,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 public interface AuthClient {
 
     /**
-     * Проверяет валидность JWT токена через mc-authentication
-     *
-     * @param token Чистый JWT токен (без Bearer)
-     * @return true если валиден
+     * Проверяет валидность JWT токена.
      */
     @GetMapping("/api/v1/auth/validate")
     ResponseEntity<Boolean> validateToken(@RequestParam("token") String token);
-
-    /**
-     * Получает userId из валидного токена
-     *
-     * @param token Чистый JWT токен
-     * @return Long userId
-     */
-    @GetMapping("/api/v1/auth/user-id")
-    ResponseEntity<Long> getUserId(@RequestParam("token") String token);
 }

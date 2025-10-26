@@ -1,5 +1,8 @@
 package ru.skillbox.socialnetwork.account.config;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -17,6 +20,7 @@ import ru.skillbox.socialnetwork.account.client.AuthClient;
 
 import java.io.IOException;
 import java.util.Collections;
+import java.util.UUID;
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
@@ -36,18 +40,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String token = extractToken(request);
         if (token != null) {
             try {
-                // Передаём чистый токен как параметр запроса ?token=...
+                // Шаг 1: Валидируем токен через mc-authentication
                 ResponseEntity<Boolean> validationResponse = authClient.validateToken(token);
 
                 if (validationResponse.getStatusCode().is2xxSuccessful() && Boolean.TRUE.equals(validationResponse.getBody())) {
-                    // Токен валиден, получаем userId
-                    ResponseEntity<Long> idResponse = authClient.getUserId(token);
-                    String userIdStr = idResponse.getBody().toString();
+                    // Шаг 2: Извлекаем userId из payload JWT (подпись НЕ проверяем)
+                    UUID userId = extractUserIdFromTokenWithoutSignatureCheck(token);
 
-                    log.info("✅ Token validated by mc-authentication. User ID: {}", userIdStr);
+                    log.info("✅ Token validated by mc-authentication. User ID: {}", userId);
 
                     var authentication = new UsernamePasswordAuthenticationToken(
-                            userIdStr, null, Collections.emptyList()
+                            userId.toString(), null, Collections.emptyList()
                     );
                     authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(authentication);
@@ -63,10 +66,39 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         chain.doFilter(request, response);
     }
 
+    /**
+     * Извлекает userId из JWT без проверки подписи.
+     * Подпись уже проверена mc-authentication.
+     */
+    private UUID extractUserIdFromTokenWithoutSignatureCheck(String token) {
+        try {
+            // Разделяем токен на части: header.payload.signature
+            String[] parts = token.split("\\.");
+            if (parts.length != 3) {
+                throw new IllegalArgumentException("Invalid JWT token format");
+            }
+
+            // Декодируем payload (вторая часть)
+            String payloadJson = new String(java.util.Base64.getUrlDecoder().decode(parts[1]));
+
+            // Парсим JSON и извлекаем subject (обычно это userId)
+            com.fasterxml.jackson.databind.ObjectMapper mapper = new ObjectMapper();
+            Claims claims = mapper.readValue(payloadJson, Claims.class);
+            String subject = claims.getSubject();
+
+            return UUID.fromString(subject);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to extract user ID from token", e);
+        }
+    }
+
+    /**
+     * Извлекает чистый JWT токен из заголовка Authorization.
+     */
     private String extractToken(HttpServletRequest request) {
         String bearer = request.getHeader("Authorization");
         if (bearer != null && bearer.startsWith("Bearer ")) {
-            return bearer.substring(7);
+            return bearer.substring(7); // Удаляем "Bearer "
         }
         return null;
     }

@@ -166,7 +166,7 @@ public class AccountController {
     @Operation(summary = "Получить статус аккаунта", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<AccountStatus> getAccountStatus(@RequestHeader("Authorization") String authHeader) {
         log.info("Получение статуса аккаунта");
-        AccountStatus status = accountService.getAccountStatus(authHeader);
+        AccountStatus status = accountService.getAccountStatus(UUID.fromString(authHeader));
         return ResponseEntity.ok(status);
     }
 
