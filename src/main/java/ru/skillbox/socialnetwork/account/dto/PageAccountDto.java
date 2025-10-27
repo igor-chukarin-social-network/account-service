@@ -5,32 +5,16 @@ import java.util.List;
 
 @Data
 public class PageAccountDto {
-    private Long totalElements;    // long → Long (Swagger: int64)
-    private Integer totalPages;    // int → Integer (Swagger: int32)
-    private Integer size;          // int → Integer (Swagger: int32)
+    private Long totalElements;
+    private Integer totalPages;
+    private Integer size;
     private List<AccountDto> content;
-    private Integer number;        // int → Integer (Swagger: int32)
+    private Integer number;
     private SortObject sort;
     private Boolean first;
     private Boolean last;
-    private Integer numberOfElements;  // int → Integer (Swagger: int32)
+    private Integer numberOfElements;
     private PageableObject pageable;
     private Boolean empty;
 }
 
-@Data
-class SortObject {
-    private Boolean empty;
-    private Boolean sorted;
-    private Boolean unsorted;
-}
-
-@Data
-class PageableObject {
-    private Long offset;
-    private SortObject sort;
-    private Integer pageNumber;
-    private Integer pageSize;
-    private Boolean paged;
-    private Boolean unpaged;
-}

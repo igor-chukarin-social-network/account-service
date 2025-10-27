@@ -16,7 +16,9 @@ C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\ac
 C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\account\dto\ChangedPasswordEvent.java
 C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\account\dto\jwt\JwtValidationResponse.java
 C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\account\dto\jwt\ValidateRequest.java
+C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\account\dto\PageableObject.java
 C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\account\dto\PageAccountDto.java
+C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\account\dto\SortObject.java
 C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\account\entity\AccountEntity.java
 C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\account\entity\AccountStatus.java
 C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\account\exception\GlobalExceptionHandler.java

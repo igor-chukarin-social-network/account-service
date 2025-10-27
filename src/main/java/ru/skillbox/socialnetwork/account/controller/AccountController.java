@@ -8,14 +8,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-import ru.skillbox.socialnetwork.account.dto.AccountDto;
+import ru.skillbox.socialnetwork.account.dto.*;
 import ru.skillbox.socialnetwork.account.entity.AccountStatus;
-import ru.skillbox.socialnetwork.account.dto.PageAccountDto;
-import ru.skillbox.socialnetwork.account.dto.AccountByFilterDto;
 import ru.skillbox.socialnetwork.account.service.AccountService;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Slf4j
 @RestController
@@ -32,12 +31,10 @@ public class AccountController {
     @Operation(summary = "Получить текущий аккаунт", security = @SecurityRequirement(name = "bearerAuth"))
     public AccountDto getCurrentAccount() {
         log.info("🔍 [CONTROLLER] GET /me - Получение текущего аккаунта");
-
-        // TODO: Получить реальный userId из SecurityContext после настройки JWT
         UUID userId = getCurrentUserIdFromSecurityContext();
-        log.info("✅ [CONTROLLER] Получение аккаунта для userId: {}", userId);
-
-        return accountService.getAccountById(userId);
+        AccountDto result = accountService.getAccountById(userId);
+        log.info("✅ [CONTROLLER] Текущий аккаунт получен: {}", result.getEmail());
+        return result;
     }
 
     // PUT /api/v1/account/me → обновить свой профиль
@@ -46,11 +43,10 @@ public class AccountController {
     @Operation(summary = "Обновить свой профиль", security = @SecurityRequirement(name = "bearerAuth"))
     public AccountDto updateCurrentAccount(@RequestBody AccountDto dto) {
         log.info("✏️ [CONTROLLER] PUT /me - Обновление текущего аккаунта: {}", dto.getEmail());
-
         UUID userId = getCurrentUserIdFromSecurityContext();
-        log.info("✅ [CONTROLLER] Обновление аккаунта для userId: {}", userId);
-
-        return accountService.updateCurrentAccount(userId, dto);
+        AccountDto result = accountService.updateCurrentAccount(userId, dto);
+        log.info("✅ [CONTROLLER] Аккаунт обновлен: {}", result.getEmail());
+        return result;
     }
 
     // DELETE /api/v1/account/me → удалить свой аккаунт
@@ -59,11 +55,9 @@ public class AccountController {
     @Operation(summary = "Удалить свой аккаунт", security = @SecurityRequirement(name = "bearerAuth"))
     public String deleteCurrentAccount() {
         log.info("🗑️ [CONTROLLER] DELETE /me - Удаление текущего аккаунта");
-
         UUID userId = getCurrentUserIdFromSecurityContext();
-        log.info("✅ [CONTROLLER] Удаление аккаунта для userId: {}", userId);
-
         accountService.deleteAccount(userId);
+        log.info("✅ [CONTROLLER] Аккаунт удален: {}", userId);
         return "Account deleted successfully";
     }
 
@@ -82,15 +76,14 @@ public class AccountController {
     @GetMapping
     @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Получить всех пользователей")
-    public PageAccountDto getAll(
+    public PageAccountDto getAllAccounts(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
 
         log.info("📋 [CONTROLLER] GET / - Получение всех пользователей: page={}, size={}", page, size);
         Page<AccountDto> result = accountService.getAll(page, size);
         PageAccountDto pageDto = convertToPageAccountDto(result);
-        log.info("✅ [CONTROLLER] Найдено {} пользователей, всего страниц: {}",
-                pageDto.getTotalElements(), pageDto.getTotalPages());
+        log.info("✅ [CONTROLLER] Найдено {} пользователей", pageDto.getTotalElements());
         return pageDto;
     }
 
@@ -100,9 +93,9 @@ public class AccountController {
     @Operation(summary = "Создать новый аккаунт")
     public AccountDto createAccount(@RequestBody AccountDto dto) {
         log.info("🆕 [CONTROLLER] POST / - Создание нового аккаунта: {}", dto.getEmail());
-        AccountDto created = accountService.createAccount(dto);
-        log.info("✅ [CONTROLLER] Аккаунт создан: id={}, email={}", created.getId(), created.getEmail());
-        return created;
+        AccountDto result = accountService.createAccount(dto);
+        log.info("✅ [CONTROLLER] Аккаунт создан: id={}", result.getId());
+        return result;
     }
 
     // PUT /api/v1/account/block/{id} → заблокировать аккаунт
@@ -131,7 +124,7 @@ public class AccountController {
     @PostMapping("/searchByFilter")
     @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Поиск аккаунтов по фильтрам")
-    public PageAccountDto searchByFilter(@RequestBody AccountByFilterDto filterDto) {
+    public PageAccountDto searchAccountsByFilter(@RequestBody AccountByFilterDto filterDto) {
         log.info("🔍 [CONTROLLER] POST /searchByFilter - Поиск по фильтру");
         Page<AccountDto> result = accountService.searchByFilter(filterDto);
         PageAccountDto pageDto = convertToPageAccountDto(result);
@@ -143,7 +136,7 @@ public class AccountController {
     @PostMapping("/find")
     @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Найти аккаунты по списку ID")
-    public List<AccountDto> find(@RequestBody List<UUID> ids) {
+    public List<AccountDto> getAccountsByIds(@RequestBody List<UUID> ids) {
         log.info("🔍 [CONTROLLER] POST /find - Поиск по списку ID: {} IDs", ids.size());
         List<AccountDto> result = accountService.find(ids);
         log.info("✅ [CONTROLLER] Найдено {} аккаунтов", result.size());
@@ -154,21 +147,37 @@ public class AccountController {
     @GetMapping("/search")
     @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Поиск аккаунтов по строке")
-    public List<AccountDto> search(@RequestParam String query) {
-        log.info("🔍 [CONTROLLER] GET /search - Поиск по строке: '{}'", query);
-        List<AccountDto> result = accountService.search(query);
-        log.info("✅ [CONTROLLER] Найдено {} аккаунтов по запросу '{}'", result.size(), query);
+    public List<AccountDto> searchAccounts(
+            @RequestParam(required = false) List<UUID> ids,
+            @RequestParam(required = false) String author,
+            @RequestParam(required = false) String firstName,
+            @RequestParam(required = false) String lastName,
+            @RequestParam(required = false) String city,
+            @RequestParam(required = false) String country,
+            @RequestParam(required = false) Boolean isBlocked,
+            @RequestParam(required = false) Boolean isDeleted,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+
+        log.info("🔍 [CONTROLLER] GET /search - Расширенный поиск аккаунтов");
+        // TODO: Реализовать расширенный поиск по всем параметрам
+        List<AccountDto> result = accountService.search(author != null ? author : "");
+        log.info("✅ [CONTROLLER] Найдено {} аккаунтов", result.size());
         return result;
     }
 
-    // GET /api/v1/account/accountIds → получить список всех ID
+    // GET /api/v1/account/accountIds → получить список всех ID (возвращает PageAccountDto)
     @GetMapping("/accountIds")
     @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Получить список всех ID аккаунтов")
-    public List<String> getAccountIds() {
-        log.info("📋 [CONTROLLER] GET /accountIds - Получение списка всех ID");
-        List<String> result = accountService.getAccountIds();
-        log.info("✅ [CONTROLLER] Получено {} ID аккаунтов", result.size());
+    public PageAccountDto getAccountIds(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+
+        log.info("📋 [CONTROLLER] GET /accountIds - Получение аккаунтов: page={}, size={}", page, size);
+        Page<AccountDto> accountPage = accountService.getAll(page, size);
+        PageAccountDto result = convertToPageAccountDto(accountPage);
+        log.info("✅ [CONTROLLER] Получено {} аккаунтов", result.getTotalElements());
         return result;
     }
 
@@ -178,10 +187,7 @@ public class AccountController {
     @Operation(summary = "Получить статус аккаунта", security = @SecurityRequirement(name = "bearerAuth"))
     public AccountStatus getAccountStatus() {
         log.info("📊 [CONTROLLER] GET /status - Получение статуса аккаунта");
-
         UUID userId = getCurrentUserIdFromSecurityContext();
-        log.info("✅ [CONTROLLER] Получение статуса для userId: {}", userId);
-
         AccountStatus status = accountService.getAccountStatus(userId);
         log.info("✅ [CONTROLLER] Статус аккаунта: {}", status);
         return status;
@@ -190,19 +196,15 @@ public class AccountController {
     // === Приватные вспомогательные методы ===
 
     /**
-     * Получает текущий userId из SecurityContext (после JWT аутентификации)
+     * Получает текущий userId из SecurityContext
      */
     private UUID getCurrentUserIdFromSecurityContext() {
         // TODO: Реализовать после настройки JwtAuthenticationFilter
-        // Сейчас возвращаем временный ID для тестирования
         log.warn("⚠️ [CONTROLLER] Используется временный userId для тестирования");
-
-        // Временное решение: возвращаем первый найденный ID
         List<String> accountIds = accountService.getAccountIds();
         if (!accountIds.isEmpty()) {
             return UUID.fromString(accountIds.get(0));
         }
-
         throw new RuntimeException("No accounts found for testing");
     }
 
@@ -220,6 +222,11 @@ public class AccountController {
         dto.setLast(page.isLast());
         dto.setNumberOfElements(page.getNumberOfElements());
         dto.setEmpty(page.isEmpty());
+
+        // TODO: Добавить реализацию для sort и pageable объектов
+        dto.setSort(new SortObject());
+        dto.setPageable(new PageableObject());
+
         return dto;
     }
 }
