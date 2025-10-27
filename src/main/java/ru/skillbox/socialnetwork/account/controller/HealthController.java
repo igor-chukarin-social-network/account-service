@@ -2,9 +2,10 @@ package ru.skillbox.socialnetwork.account.controller;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import ru.skillbox.socialnetwork.account.repository.AccountRepository;
 
@@ -21,8 +22,9 @@ public class HealthController {
     private final AccountRepository accountRepository;
 
     @GetMapping
-    public ResponseEntity<Map<String, Object>> healthCheck() {
-        log.debug("🔍 Health check requested");
+    @ResponseStatus(HttpStatus.OK)
+    public Map<String, Object> healthCheck() {
+        log.info("🔍 [HEALTH] Health check requested");
 
         Map<String, Object> healthInfo = new HashMap<>();
         healthInfo.put("status", "UP");
@@ -30,37 +32,44 @@ public class HealthController {
         healthInfo.put("service", "Account Service");
 
         try {
-            // Проверяем доступность БД
             long accountCount = accountRepository.count();
             healthInfo.put("database", "CONNECTED");
             healthInfo.put("accountsInDatabase", accountCount);
+            log.info("✅ [HEALTH] Database connected, accounts: {}", accountCount);
         } catch (Exception e) {
-            log.error("❌ Database health check failed", e);
+            log.error("❌ [HEALTH] Database health check failed: {}", e.getMessage());
             healthInfo.put("database", "DISCONNECTED");
             healthInfo.put("error", e.getMessage());
         }
 
-        return ResponseEntity.ok(healthInfo);
+        return healthInfo;
     }
 
     @GetMapping("/readiness")
-    public ResponseEntity<Map<String, Object>> readinessCheck() {
+    @ResponseStatus(HttpStatus.OK)
+    public Map<String, Object> readinessCheck() {
+        log.info("🔍 [HEALTH] Readiness check requested");
+
         Map<String, Object> readinessInfo = new HashMap<>();
         readinessInfo.put("status", "READY");
         readinessInfo.put("timestamp", LocalDateTime.now());
+        readinessInfo.put("service", "Account Service");
 
-        // Здесь можно добавить дополнительные проверки готовности
-        // Например, проверка подключения к Kafka, Redis и т.д.
-
-        return ResponseEntity.ok(readinessInfo);
+        log.info("✅ [HEALTH] Service is ready");
+        return readinessInfo;
     }
 
     @GetMapping("/liveness")
-    public ResponseEntity<Map<String, Object>> livenessCheck() {
+    @ResponseStatus(HttpStatus.OK)
+    public Map<String, Object> livenessCheck() {
+        log.info("🔍 [HEALTH] Liveness check requested");
+
         Map<String, Object> livenessInfo = new HashMap<>();
         livenessInfo.put("status", "ALIVE");
         livenessInfo.put("timestamp", LocalDateTime.now());
+        livenessInfo.put("service", "Account Service");
 
-        return ResponseEntity.ok(livenessInfo);
+        log.info("✅ [HEALTH] Service is alive");
+        return livenessInfo;
     }
 }

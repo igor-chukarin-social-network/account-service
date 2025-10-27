@@ -3,12 +3,13 @@ package ru.skillbox.socialnetwork.account.controller;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import ru.skillbox.socialnetwork.account.dto.AccountDto;
-import ru.skillbox.socialnetwork.account.entity.AccountStatus; // ← ИМПОРТИРУЕМ Entity enum!
+import ru.skillbox.socialnetwork.account.entity.AccountStatus;
 import ru.skillbox.socialnetwork.account.dto.PageAccountDto;
 import ru.skillbox.socialnetwork.account.dto.AccountByFilterDto;
 import ru.skillbox.socialnetwork.account.service.AccountService;
@@ -19,188 +20,190 @@ import java.util.UUID;
 @Slf4j
 @RestController
 @RequestMapping("/api/v1/account")
+@RequiredArgsConstructor
 @Tag(name = "ACCOUNT_SERVICE", description = "Операции с аккаунтами пользователей")
 public class AccountController {
 
     private final AccountService accountService;
 
-    public AccountController(AccountService accountService) {
-        this.accountService = accountService;
-    }
-
-
     // GET /api/v1/account/me → получить свой профиль
     @GetMapping("/me")
+    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Получить текущий аккаунт", security = @SecurityRequirement(name = "bearerAuth"))
-    public ResponseEntity<AccountDto> getCurrentAccount(@RequestHeader("Authorization") String authHeader) {
-        log.info("Получение текущего аккаунта");
+    public AccountDto getCurrentAccount() {
+        log.info("🔍 [CONTROLLER] GET /me - Получение текущего аккаунта");
 
-        // Получаем userId из токена через AuthClient
-        Long userId = extractUserIdFromAuthHeader(authHeader);
+        // TODO: Получить реальный userId из SecurityContext после настройки JWT
+        UUID userId = getCurrentUserIdFromSecurityContext();
+        log.info("✅ [CONTROLLER] Получение аккаунта для userId: {}", userId);
 
-        // ВРЕМЕННО: используем первый аккаунт из БД
-        // В реальном приложении нужно связать Long userId с UUID accountId
-        UUID accountId = getFirstAccountId();
-        AccountDto dto = accountService.getAccountById(accountId);
-        return ResponseEntity.ok(dto);
+        return accountService.getAccountById(userId);
     }
 
     // PUT /api/v1/account/me → обновить свой профиль
     @PutMapping("/me")
+    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Обновить свой профиль", security = @SecurityRequirement(name = "bearerAuth"))
-    public ResponseEntity<AccountDto> updateCurrentAccount(
-            @RequestHeader("Authorization") String authHeader,
-            @RequestBody AccountDto dto) {
-        log.info("Обновление текущего аккаунта");
+    public AccountDto updateCurrentAccount(@RequestBody AccountDto dto) {
+        log.info("✏️ [CONTROLLER] PUT /me - Обновление текущего аккаунта: {}", dto.getEmail());
 
-        // Получаем userId из токена
-        Long userId = extractUserIdFromAuthHeader(authHeader);
+        UUID userId = getCurrentUserIdFromSecurityContext();
+        log.info("✅ [CONTROLLER] Обновление аккаунта для userId: {}", userId);
 
-        // ВРЕМЕННО: используем первый аккаунт из БД
-        UUID accountId = getFirstAccountId();
-        AccountDto updated = accountService.updateCurrentAccount(accountId, dto);
-        return ResponseEntity.ok(updated);
+        return accountService.updateCurrentAccount(userId, dto);
     }
 
     // DELETE /api/v1/account/me → удалить свой аккаунт
     @DeleteMapping("/me")
+    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Удалить свой аккаунт", security = @SecurityRequirement(name = "bearerAuth"))
-    public ResponseEntity<String> deleteCurrentAccount(@RequestHeader("Authorization") String authHeader) {
-        log.info("Удаление текущего аккаунта");
+    public String deleteCurrentAccount() {
+        log.info("🗑️ [CONTROLLER] DELETE /me - Удаление текущего аккаунта");
 
-        // Получаем userId из токена
-        Long userId = extractUserIdFromAuthHeader(authHeader);
+        UUID userId = getCurrentUserIdFromSecurityContext();
+        log.info("✅ [CONTROLLER] Удаление аккаунта для userId: {}", userId);
 
-        // ВРЕМЕННО: используем первый аккаунт из БД
-        UUID accountId = getFirstAccountId();
-        accountService.deleteAccount(accountId);
-        return ResponseEntity.ok("Account deleted");
+        accountService.deleteAccount(userId);
+        return "Account deleted successfully";
     }
 
     // GET /api/v1/account/{id} → получить аккаунт по ID
     @GetMapping("/{id}")
+    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Получить аккаунт по ID")
-    public ResponseEntity<AccountDto> getAccountById(@PathVariable UUID id) {
-        log.info("Получение аккаунта по ID: {}", id);
-        AccountDto dto = accountService.getAccountById(id);
-        return ResponseEntity.ok(dto);
+    public AccountDto getAccountById(@PathVariable UUID id) {
+        log.info("🔍 [CONTROLLER] GET /{} - Получение аккаунта по ID", id);
+        AccountDto result = accountService.getAccountById(id);
+        log.info("✅ [CONTROLLER] Аккаунт найден: {} {}", result.getFirstName(), result.getLastName());
+        return result;
     }
 
     // GET /api/v1/account → получить всех пользователей
     @GetMapping
+    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Получить всех пользователей")
-    public ResponseEntity<PageAccountDto> getAll(
+    public PageAccountDto getAll(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
 
-        log.info("Получение всех пользователей: page={}, size={}", page, size);
+        log.info("📋 [CONTROLLER] GET / - Получение всех пользователей: page={}, size={}", page, size);
         Page<AccountDto> result = accountService.getAll(page, size);
-        return ResponseEntity.ok(convertToPageAccountDto(result));
+        PageAccountDto pageDto = convertToPageAccountDto(result);
+        log.info("✅ [CONTROLLER] Найдено {} пользователей, всего страниц: {}",
+                pageDto.getTotalElements(), pageDto.getTotalPages());
+        return pageDto;
     }
 
     // POST /api/v1/account → создать аккаунт
     @PostMapping
+    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Создать новый аккаунт")
-    public ResponseEntity<AccountDto> createAccount(@RequestBody AccountDto dto) {
-        log.info("Создание нового аккаунта: {}", dto.getEmail());
+    public AccountDto createAccount(@RequestBody AccountDto dto) {
+        log.info("🆕 [CONTROLLER] POST / - Создание нового аккаунта: {}", dto.getEmail());
         AccountDto created = accountService.createAccount(dto);
-        return ResponseEntity.status(200).body(created);
+        log.info("✅ [CONTROLLER] Аккаунт создан: id={}, email={}", created.getId(), created.getEmail());
+        return created;
     }
 
     // PUT /api/v1/account/block/{id} → заблокировать аккаунт
     @PutMapping("/block/{id}")
+    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Блокировать аккаунт")
-    public ResponseEntity<String> blockAccount(@PathVariable UUID id) {
-        log.info("Блокировка аккаунта: {}", id);
+    public String blockAccount(@PathVariable UUID id) {
+        log.info("🚫 [CONTROLLER] PUT /block/{} - Блокировка аккаунта", id);
         accountService.blockAccount(id);
-        return ResponseEntity.ok("Account blocked");
+        log.info("✅ [CONTROLLER] Аккаунт заблокирован: {}", id);
+        return "Account blocked successfully";
     }
 
     // DELETE /api/v1/account/block/{id} → разблокировать аккаунт
     @DeleteMapping("/block/{id}")
+    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Разблокировать аккаунт")
-    public ResponseEntity<String> unblockAccount(@PathVariable UUID id) {
-        log.info("Разблокировка аккаунта: {}", id);
+    public String unblockAccount(@PathVariable UUID id) {
+        log.info("✅ [CONTROLLER] DELETE /block/{} - Разблокировка аккаунта", id);
         accountService.unblockAccount(id);
-        return ResponseEntity.ok("Account unblocked");
+        log.info("✅ [CONTROLLER] Аккаунт разблокирован: {}", id);
+        return "Account unblocked successfully";
     }
 
     // POST /api/v1/account/searchByFilter → поиск по фильтру
     @PostMapping("/searchByFilter")
+    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Поиск аккаунтов по фильтрам")
-    public ResponseEntity<PageAccountDto> searchByFilter(@RequestBody AccountByFilterDto filterDto) {
-        log.info("Поиск аккаунтов по фильтру");
+    public PageAccountDto searchByFilter(@RequestBody AccountByFilterDto filterDto) {
+        log.info("🔍 [CONTROLLER] POST /searchByFilter - Поиск по фильтру");
         Page<AccountDto> result = accountService.searchByFilter(filterDto);
-        return ResponseEntity.ok(convertToPageAccountDto(result));
+        PageAccountDto pageDto = convertToPageAccountDto(result);
+        log.info("✅ [CONTROLLER] Найдено {} аккаунтов по фильтру", pageDto.getTotalElements());
+        return pageDto;
     }
 
     // POST /api/v1/account/find → найти по списку ID
     @PostMapping("/find")
+    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Найти аккаунты по списку ID")
-    public ResponseEntity<List<AccountDto>> find(@RequestBody List<UUID> ids) {
-        log.info("Поиск аккаунтов по списку ID: {}", ids);
+    public List<AccountDto> find(@RequestBody List<UUID> ids) {
+        log.info("🔍 [CONTROLLER] POST /find - Поиск по списку ID: {} IDs", ids.size());
         List<AccountDto> result = accountService.find(ids);
-        return ResponseEntity.ok(result);
+        log.info("✅ [CONTROLLER] Найдено {} аккаунтов", result.size());
+        return result;
     }
 
     // GET /api/v1/account/search → поиск по строке
     @GetMapping("/search")
+    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Поиск аккаунтов по строке")
-    public ResponseEntity<List<AccountDto>> search(@RequestParam String query) {
-        log.info("Поиск аккаунтов по строке: {}", query);
+    public List<AccountDto> search(@RequestParam String query) {
+        log.info("🔍 [CONTROLLER] GET /search - Поиск по строке: '{}'", query);
         List<AccountDto> result = accountService.search(query);
-        return ResponseEntity.ok(result);
+        log.info("✅ [CONTROLLER] Найдено {} аккаунтов по запросу '{}'", result.size(), query);
+        return result;
     }
 
     // GET /api/v1/account/accountIds → получить список всех ID
     @GetMapping("/accountIds")
+    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Получить список всех ID аккаунтов")
-    public ResponseEntity<List<String>> getAccountIds() {
-        log.info("Получение списка всех ID аккаунтов");
+    public List<String> getAccountIds() {
+        log.info("📋 [CONTROLLER] GET /accountIds - Получение списка всех ID");
         List<String> result = accountService.getAccountIds();
-        return ResponseEntity.ok(result);
+        log.info("✅ [CONTROLLER] Получено {} ID аккаунтов", result.size());
+        return result;
     }
 
     // GET /api/v1/account/status → получить статус аккаунта
     @GetMapping("/status")
+    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Получить статус аккаунта", security = @SecurityRequirement(name = "bearerAuth"))
-    public ResponseEntity<AccountStatus> getAccountStatus(@RequestHeader("Authorization") String authHeader) {
-        log.info("Получение статуса аккаунта");
-        AccountStatus status = accountService.getAccountStatus(UUID.fromString(authHeader));
-        return ResponseEntity.ok(status);
+    public AccountStatus getAccountStatus() {
+        log.info("📊 [CONTROLLER] GET /status - Получение статуса аккаунта");
+
+        UUID userId = getCurrentUserIdFromSecurityContext();
+        log.info("✅ [CONTROLLER] Получение статуса для userId: {}", userId);
+
+        AccountStatus status = accountService.getAccountStatus(userId);
+        log.info("✅ [CONTROLLER] Статус аккаунта: {}", status);
+        return status;
     }
 
     // === Приватные вспомогательные методы ===
 
     /**
-     * Извлекает userId из Authorization header через AuthClient
+     * Получает текущий userId из SecurityContext (после JWT аутентификации)
      */
-    private Long extractUserIdFromAuthHeader(String authHeader) {
-        try {
-            // ВРЕМЕННО: возвращаем заглушку
-            // В реальном приложении нужно вызвать authClient.getUserId(authHeader)
-            log.debug("Извлечение userId из токена");
-            return 1L; // Заглушка
-        } catch (Exception e) {
-            log.error("Ошибка при извлечении userId из токена: {}", e.getMessage());
-            throw new SecurityException("Failed to extract user ID from token");
-        }
-    }
+    private UUID getCurrentUserIdFromSecurityContext() {
+        // TODO: Реализовать после настройки JwtAuthenticationFilter
+        // Сейчас возвращаем временный ID для тестирования
+        log.warn("⚠️ [CONTROLLER] Используется временный userId для тестирования");
 
-    /**
-     * Получает первый аккаунт из БД (временное решение)
-     */
-    private UUID getFirstAccountId() {
-        try {
-            // ВРЕМЕННО: возвращаем первый найденный аккаунт
-            return accountService.getAccountIds().stream()
-                    .findFirst()
-                    .map(UUID::fromString)
-                    .orElseThrow(() -> new RuntimeException("No accounts found in database"));
-        } catch (Exception e) {
-            log.error("Ошибка при получении первого аккаунта: {}", e.getMessage());
-            throw new RuntimeException("Failed to get account ID");
+        // Временное решение: возвращаем первый найденный ID
+        List<String> accountIds = accountService.getAccountIds();
+        if (!accountIds.isEmpty()) {
+            return UUID.fromString(accountIds.get(0));
         }
+
+        throw new RuntimeException("No accounts found for testing");
     }
 
     /**
