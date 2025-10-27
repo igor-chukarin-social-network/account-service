@@ -1,6 +1,7 @@
 package ru.skillbox.socialnetwork.account.listener;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -16,6 +17,12 @@ public class AccountCreationEventListener {
 
     private final AccountService accountService;
     private final ObjectMapper objectMapper = new ObjectMapper(); // Можно @Autowired
+
+    // Добавляем настройку для работы с Set
+    {
+        objectMapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+        // Если RoleType — enum, Jackson справится сам
+    }
 
     /**
      * Принимаем сырое JSON-сообщение как строку
