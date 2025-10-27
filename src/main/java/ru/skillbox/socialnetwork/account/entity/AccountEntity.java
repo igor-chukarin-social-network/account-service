@@ -4,14 +4,14 @@ import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
-
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
 @Table(name = "accounts")
-@Getter @Setter
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
@@ -20,7 +20,7 @@ public class AccountEntity {
     @Id
     @JdbcTypeCode(SqlTypes.CHAR)
     @Column(name = "id", length = 36, nullable = false)
-    private UUID id = java.util.UUID.randomUUID();
+    private UUID id = UUID.randomUUID();
 
     @Column(nullable = false)
     private String email;
@@ -32,6 +32,9 @@ public class AccountEntity {
     private String country;
     private String firstName;
     private String lastName;
+
+    // Помечаем как @Transient — НЕ сохраняется в БД
+    @Transient
     @Setter
     @Getter
     private String password;

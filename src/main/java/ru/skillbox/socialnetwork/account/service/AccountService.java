@@ -49,7 +49,6 @@ public class AccountService {
                 .email(event.getEmail())
                 .firstName(event.getFirstName())
                 .lastName(event.getLastName())
-                .password(passwordEncoder.encode(event.getPassword()))
                 .isBlocked(false)
                 .isDeleted(false)
                 .regDate(LocalDateTime.now())
