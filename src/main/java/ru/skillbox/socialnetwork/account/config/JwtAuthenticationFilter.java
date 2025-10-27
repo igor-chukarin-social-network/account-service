@@ -1,8 +1,6 @@
 package ru.skillbox.socialnetwork.account.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.Jwts;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -35,34 +33,47 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                     HttpServletResponse response,
                                     FilterChain chain) throws ServletException, IOException {
 
-        log.info("JwtAuthenticationFilter: Processing request to {}", request.getRequestURI());
+        log.info("🔐 [1] JwtAuthenticationFilter: Начало обработки запроса: {}", request.getRequestURI());
 
         String token = extractToken(request);
+
         if (token != null) {
+            log.info("🔐 [2] Токен извлечен (длина: {})", token.length());
+
             try {
                 // Шаг 1: Валидируем токен через mc-authentication
+                log.info("🔐 [3] Отправляем валидацию в mc-authentication...");
                 ResponseEntity<Boolean> validationResponse = authClient.validateToken(token);
+                log.info("🔐 [4] Ответ от mc-authentication: статус={}, body={}",
+                        validationResponse.getStatusCode(), validationResponse.getBody());
 
                 if (validationResponse.getStatusCode().is2xxSuccessful() && Boolean.TRUE.equals(validationResponse.getBody())) {
-                    // Шаг 2: Извлекаем userId из payload JWT (подпись НЕ проверяем)
+                    // Шаг 2: Извлекаем userId из payload JWT
+                    log.info("🔐 [5] Токен валиден, извлекаем userId...");
                     UUID userId = extractUserIdFromTokenWithoutSignatureCheck(token);
-
-                    log.info("✅ Token validated by mc-authentication. User ID: {}", userId);
+                    log.info("✅ [6] Token validated. User ID: {}", userId);
 
                     var authentication = new UsernamePasswordAuthenticationToken(
                             userId.toString(), null, Collections.emptyList()
                     );
                     authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(authentication);
+                    log.info("✅ [7] Аутентификация установлена в SecurityContext");
+                } else {
+                    log.error("❌ [ERROR] Токен не прошел валидацию в mc-authentication");
                 }
             } catch (Exception e) {
-                log.error("❌ Failed to validate token via mc-authentication: {}", e.getMessage(), e);
+                log.error("❌ [ERROR] Ошибка валидации токена: {}", e.getMessage());
+                log.error("❌ Stack trace:", e);
                 response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                 response.getWriter().write("Invalid or expired token");
                 return;
             }
+        } else {
+            log.warn("⚠️ [WARN] Токен не найден в запросе");
         }
 
+        log.info("🔐 [8] Продолжаем цепочку фильтров");
         chain.doFilter(request, response);
     }
 
@@ -82,7 +93,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             String payloadJson = new String(java.util.Base64.getUrlDecoder().decode(parts[1]));
 
             // Создаём ObjectMapper
-            com.fasterxml.jackson.databind.ObjectMapper mapper = new ObjectMapper();
+            ObjectMapper mapper = new ObjectMapper();
 
             // Парсим JSON в Map<String, Object>
             java.util.Map<String, Object> claims = mapper.readValue(payloadJson,
