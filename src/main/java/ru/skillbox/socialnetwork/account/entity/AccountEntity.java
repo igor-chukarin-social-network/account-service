@@ -18,7 +18,6 @@ import java.util.UUID;
 public class AccountEntity {
 
     @Id
-    @JdbcTypeCode(SqlTypes.CHAR)
     @Column(name = "id", length = 36, nullable = false)
     private UUID id = UUID.randomUUID();
 

@@ -39,6 +39,7 @@ public class AccountService {
     public void createAccountFromEvent(NewUserRegisteredEvent event) {
         log.info("📩 Создаём аккаунт из события: {}", event.getEmail());
 
+
         if (accountRepository.findByEmail(event.getEmail()).isPresent()) {
             log.warn("⚠️ Аккаунт с email {} уже существует", event.getEmail());
             return;
