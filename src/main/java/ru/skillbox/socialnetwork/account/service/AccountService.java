@@ -12,13 +12,12 @@ import org.springframework.stereotype.Service;
 import lombok.extern.slf4j.Slf4j;
 import ru.skillbox.socialnetwork.account.client.AuthClient;
 import ru.skillbox.socialnetwork.account.dto.*;
-import ru.skillbox.socialnetwork.account.dto.search.AccountByFilterDto;
-import ru.skillbox.socialnetwork.account.dto.search.AccountSearchDto;
 import ru.skillbox.socialnetwork.account.entity.AccountEntity;
 import ru.skillbox.socialnetwork.account.entity.AccountStatus;
 import ru.skillbox.socialnetwork.account.repository.AccountRepository;
 import ru.skillbox.socialnetwork.authentication.events.NewUserRegisteredEvent;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -38,7 +37,6 @@ public class AccountService {
     @Transactional
     public void createAccountFromEvent(NewUserRegisteredEvent event) {
         log.info("📩 Создаём аккаунт из события: {}", event.getEmail());
-
 
         if (accountRepository.findByEmail(event.getEmail()).isPresent()) {
             log.warn("⚠️ Аккаунт с email {} уже существует", event.getEmail());
@@ -96,10 +94,6 @@ public class AccountService {
         entity.setIsBlocked(false);
         entity.setIsDeleted(false);
 
-        if (dto.getPassword() != null) {
-            entity.setPassword(passwordEncoder.encode(dto.getPassword()));
-        }
-
         AccountEntity saved = accountRepository.save(entity);
         log.info("✅ Аккаунт создан успешно: id={}, email={}", saved.getId(), saved.getEmail());
         return mapToDto(saved);
@@ -118,27 +112,7 @@ public class AccountService {
         checkAccountAvailability(existing);
         accountValidator.validateUpdate(dto, existing.getEmail());
 
-        if (dto.getPassword() != null && !dto.getPassword().isEmpty()) {
-            accountValidator.validatePassword(dto.getPassword());
-            String encodedPassword = passwordEncoder.encode(dto.getPassword());
-            existing.setPassword(encodedPassword);
-
-            eventPublisher.sendPasswordChangedEvent(new ChangedPasswordEvent(
-                    encodedPassword,
-                    existing.getEmail(),
-                    id
-            ));
-        }
-
         mapToEntity(dto, existing);
-
-        if (dto.getEmail() != null && !dto.getEmail().equals(existing.getEmail())) {
-            eventPublisher.sendEmailChangedEvent(new ChangedEmailEvent(
-                    existing.getPassword(),
-                    dto.getEmail(),
-                    id
-            ));
-        }
 
         existing.setUpdatedOn(LocalDateTime.now());
         AccountEntity updated = accountRepository.save(existing);
@@ -201,9 +175,21 @@ public class AccountService {
 
     public Page<AccountDto> searchByFilter(AccountByFilterDto filterDto) {
         AccountSearchDto searchDto = filterDto.getAccountSearchDto();
-        Pageable pageable = PageRequest.of(filterDto.getPageNumber(), filterDto.getPageSize());
+        Pageable pageable = PageRequest.of(
+                filterDto.getPageNumber() != null ? filterDto.getPageNumber() : 0,
+                filterDto.getPageSize() != null ? filterDto.getPageSize() : 10
+        );
+
+        // Конвертируем List<String> → List<UUID>
+        List<UUID> uuids = null;
+        if (searchDto.getIds() != null) {
+            uuids = searchDto.getIds().stream()
+                    .map(UUID::fromString)
+                    .collect(Collectors.toList());
+        }
+
         Page<AccountEntity> result = accountRepository.searchByFilter(
-                searchDto.getIds(),
+                uuids,
                 searchDto.getEmail(),
                 searchDto.getFirstName(),
                 searchDto.getLastName(),
@@ -278,15 +264,34 @@ public class AccountService {
         dto.setCountry(entity.getCountry());
         dto.setFirstName(entity.getFirstName());
         dto.setLastName(entity.getLastName());
-        dto.setBirthDate(entity.getBirthDate());
-        dto.setRegDate(entity.getRegDate());
-        dto.setLastOnlineTime(entity.getLastOnlineTime());
+
+        // Конвертируем LocalDate → String
+        if (entity.getBirthDate() != null) {
+            dto.setBirthDate(entity.getBirthDate().toString()); // "yyyy-MM-dd"
+        }
+
+        // Конвертируем LocalDateTime → String
+        if (entity.getRegDate() != null) {
+            dto.setRegDate(entity.getRegDate().toString()); // "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"
+        }
+
+        if (entity.getLastOnlineTime() != null) {
+            dto.setLastOnlineTime(entity.getLastOnlineTime().toString());
+        }
+
         dto.setIsOnline(entity.getIsOnline());
         dto.setIsBlocked(entity.getIsBlocked());
         dto.setIsDeleted(entity.getIsDeleted());
         dto.setPhotoName(entity.getPhotoName());
-        dto.setCreatedOn(entity.getCreatedOn());
-        dto.setUpdatedOn(entity.getUpdatedOn());
+
+        if (entity.getCreatedOn() != null) {
+            dto.setCreatedOn(entity.getCreatedOn().toString());
+        }
+
+        if (entity.getUpdatedOn() != null) {
+            dto.setUpdatedOn(entity.getUpdatedOn().toString());
+        }
+
         dto.setEmojiStatus(entity.getEmojiStatus());
         return dto;
     }
@@ -300,13 +305,31 @@ public class AccountService {
         if (dto.getCountry() != null) entity.setCountry(dto.getCountry());
         if (dto.getFirstName() != null) entity.setFirstName(dto.getFirstName());
         if (dto.getLastName() != null) entity.setLastName(dto.getLastName());
-        if (dto.getBirthDate() != null) entity.setBirthDate(dto.getBirthDate());
-        if (dto.getLastOnlineTime() != null) entity.setLastOnlineTime(dto.getLastOnlineTime());
+
+        // Конвертируем String → LocalDate
+        if (dto.getBirthDate() != null && !dto.getBirthDate().isEmpty()) {
+            try {
+                entity.setBirthDate(LocalDate.parse(dto.getBirthDate()));
+            } catch (Exception e) {
+                log.warn("Неверный формат birthDate: {}", dto.getBirthDate());
+            }
+        }
+
+        // Конвертируем String → LocalDateTime
+        if (dto.getLastOnlineTime() != null && !dto.getLastOnlineTime().isEmpty()) {
+            try {
+                entity.setLastOnlineTime(LocalDateTime.parse(dto.getLastOnlineTime()));
+            } catch (Exception e) {
+                log.warn("Неверный формат lastOnlineTime: {}", dto.getLastOnlineTime());
+            }
+        }
+
         if (dto.getIsOnline() != null) entity.setIsOnline(dto.getIsOnline());
         if (dto.getIsBlocked() != null) entity.setIsBlocked(dto.getIsBlocked());
         if (dto.getIsDeleted() != null) entity.setIsDeleted(dto.getIsDeleted());
         if (dto.getPhotoName() != null) entity.setPhotoName(dto.getPhotoName());
         if (dto.getEmojiStatus() != null) entity.setEmojiStatus(dto.getEmojiStatus());
+
         entity.setUpdatedOn(LocalDateTime.now());
     }
 }

@@ -31,7 +31,6 @@ public class AccountValidator {
         log.info("🔍 Валидация данных для создания аккаунта: {}", dto.getEmail());
 
         validateEmail(dto.getEmail());
-        validatePassword(dto.getPassword());
         validateFirstName(dto.getFirstName());
         validateLastName(dto.getLastName());
 
@@ -53,10 +52,6 @@ public class AccountValidator {
         if (dto.getEmail() != null && !dto.getEmail().equals(currentEmail)) {
             validateEmail(dto.getEmail());
             checkEmailUnique(dto.getEmail());
-        }
-
-        if (dto.getPassword() != null && !dto.getPassword().isEmpty()) {
-            validatePassword(dto.getPassword());
         }
 
         if (dto.getFirstName() != null) {

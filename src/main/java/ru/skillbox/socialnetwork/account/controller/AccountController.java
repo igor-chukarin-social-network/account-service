@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import ru.skillbox.socialnetwork.account.dto.AccountDto;
 import ru.skillbox.socialnetwork.account.entity.AccountStatus; // ← ИМПОРТИРУЕМ Entity enum!
 import ru.skillbox.socialnetwork.account.dto.PageAccountDto;
-import ru.skillbox.socialnetwork.account.dto.search.AccountByFilterDto;
+import ru.skillbox.socialnetwork.account.dto.AccountByFilterDto;
 import ru.skillbox.socialnetwork.account.service.AccountService;
 
 import java.util.List;

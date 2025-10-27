@@ -1,17 +1,12 @@
 package ru.skillbox.socialnetwork.account.dto;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
-import lombok.Getter;
-import lombok.Setter;
-
-import java.time.LocalDate;
-import java.time.LocalDateTime;
+import com.fasterxml.jackson.annotation.JsonFormat;
 
 @Data
 public class AccountDto {
-    private String id;
+    private String id;  // UUID как String - соответствует Swagger
+
     private String email;
     private String phone;
     private String photo;
@@ -20,18 +15,27 @@ public class AccountDto {
     private String country;
     private String firstName;
     private String lastName;
-    private LocalDate birthDate;
-    private LocalDateTime regDate;
-    private LocalDateTime lastOnlineTime;
+
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
+    private String birthDate;  // LocalDate → String format: date
+
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'")
+    private String regDate;    // LocalDateTime → String format: date-time
+
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'")
+    private String lastOnlineTime;  // LocalDateTime → String format: date-time
+
     private Boolean isOnline;
     private Boolean isBlocked;
     private Boolean isDeleted;
     private String photoName;
-    private LocalDateTime createdOn;
-    private LocalDateTime updatedOn;
+
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'")
+    private String createdOn;  // LocalDateTime → String format: date-time
+
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'")
+    private String updatedOn;  // LocalDateTime → String format: date-time
+
     private String emojiStatus;
 
-    @JsonIgnore // Пароль не будет включен в JSON ответы
-    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY) // Но можно принимать в запросах
-    private String password;
 }
