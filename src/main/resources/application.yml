@@ -43,7 +43,7 @@ spring:
         prefer-ip-address: false
 
   redis:
-    host: redis
+    host:  redis_db
     port: 6379
 
 auth:
