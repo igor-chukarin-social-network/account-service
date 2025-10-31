@@ -2,12 +2,13 @@ package ru.skillbox.socialnetwork.account.dto;
 
 import lombok.Data;
 import com.fasterxml.jackson.annotation.JsonFormat;
-import org.springframework.stereotype.Component;
-import ru.skillbox.socialnetwork.account.entity.AccountEntity;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Data
 public class AccountDto {
-    private String id;  // UUID как String - соответствует Swagger
+    private UUID id;  // ✅ Меняем String на UUID
 
     private String email;
     private String phone;
@@ -18,27 +19,30 @@ public class AccountDto {
     private String firstName;
     private String lastName;
 
+    // ✅ Формат как в документации: "2025-10-31"
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
-    private String birthDate;  // LocalDate → String format: date
+    private LocalDate birthDate;
 
+    // ✅ Формат как в документации: "2025-10-31T12:02:49.740Z"
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'")
-    private String regDate;    // LocalDateTime → String format: date-time
+    private LocalDateTime regDate;
 
+    // ✅ Формат как в документации: "2025-10-31T12:02:49.740Z"
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'")
-    private String lastOnlineTime;  // LocalDateTime → String format: date-time
+    private LocalDateTime lastOnlineTime;
 
     private Boolean isOnline;
     private Boolean isBlocked;
     private Boolean isDeleted;
     private String photoName;
 
+    // ✅ Формат как в документации: "2025-10-31T12:02:49.740Z"
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'")
-    private String createdOn;  // LocalDateTime → String format: date-time
+    private LocalDateTime createdOn;
 
+    // ✅ Формат как в документации: "2025-10-31T12:02:49.740Z"
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'")
-    private String updatedOn;  // LocalDateTime → String format: date-time
+    private LocalDateTime updatedOn;
 
     private String emojiStatus;
-
-
 }

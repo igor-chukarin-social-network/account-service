@@ -82,7 +82,7 @@ public class AccountService {
 
         // ✅ Сравниваем UUID.fromString(dto.getId) с входящим списком UUID
         List<AccountDto> filteredAccounts = accounts.stream()
-                .filter(dto -> ids.contains(UUID.fromString(dto.getId())))
+                .filter(dto -> ids.contains(dto.getId()))
                 .collect(Collectors.toList());
 
         int start = (int) Math.min(pageable.getOffset(), filteredAccounts.size());
@@ -204,23 +204,17 @@ public class AccountService {
                 filterDto.getPageSize() != null ? filterDto.getPageSize() : 10
         );
 
-        // Конвертируем List<String> → List<UUID>
-        List<UUID> uuids = null;
-        if (searchDto.getIds() != null) {
-            uuids = searchDto.getIds().stream()
-                    .map(UUID::fromString)
-                    .collect(Collectors.toList());
-        }
-
         Page<AccountEntity> result = accountRepository.searchByFilter(
-                uuids,
-                searchDto.getEmail(),
+                searchDto.getIds(),
+                searchDto.getAuthor(),
                 searchDto.getFirstName(),
                 searchDto.getLastName(),
                 searchDto.getCity(),
                 searchDto.getCountry(),
                 searchDto.getIsBlocked(),
                 searchDto.getIsDeleted(),
+                searchDto.getBirthDateFrom(),
+                searchDto.getBirthDateTo(),
                 pageable
         );
         log.info("✅ Найдено {} аккаунтов по фильтру", result.getTotalElements());
@@ -277,9 +271,36 @@ public class AccountService {
         }
     }
 
+    //  метод для GET /search
+    public Page<AccountDto> searchWithPagination(
+            List<UUID> ids, String author, String firstName, String lastName,
+            String city, String country, Boolean isBlocked, Boolean isDeleted,
+            Integer ageTo, Integer ageFrom, Pageable pageable) {
+
+        // ✅ РАСЧЕТ ДАТ НА ОСНОВЕ ВОЗРАСТА
+        LocalDateTime birthDateTo = null;
+        LocalDateTime birthDateFrom = null;
+
+        if (ageFrom != null) {
+            birthDateTo = LocalDateTime.now().minusYears(ageFrom).withHour(0).withMinute(0).withSecond(0);
+        }
+        if (ageTo != null) {
+            birthDateFrom = LocalDateTime.now().minusYears(ageTo + 1).plusDays(1).withHour(0).withMinute(0).withSecond(0);
+        }
+
+        Page<AccountEntity> result = accountRepository.searchByFilter(
+                ids, author, firstName, lastName, city, country,
+                isBlocked, isDeleted,
+                birthDateFrom,
+                birthDateTo,
+                pageable);
+
+        return result.map(this::mapToDto);
+    }
+
     private AccountDto mapToDto(AccountEntity entity) {
         AccountDto dto = new AccountDto();
-        dto.setId(entity.getId().toString());
+        dto.setId(entity.getId()); //
         dto.setEmail(entity.getEmail());
         dto.setPhone(entity.getPhone());
         dto.setPhoto(entity.getPhoto());
@@ -288,35 +309,17 @@ public class AccountService {
         dto.setCountry(entity.getCountry());
         dto.setFirstName(entity.getFirstName());
         dto.setLastName(entity.getLastName());
-
-        // Конвертируем LocalDate → String
-        if (entity.getBirthDate() != null) {
-            dto.setBirthDate(entity.getBirthDate().toString()); // "yyyy-MM-dd"
-        }
-
-        // Конвертируем LocalDateTime → String
-        if (entity.getRegDate() != null) {
-            dto.setRegDate(entity.getRegDate().toString()); // "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"
-        }
-
-        if (entity.getLastOnlineTime() != null) {
-            dto.setLastOnlineTime(entity.getLastOnlineTime().toString());
-        }
-
+        dto.setBirthDate(entity.getBirthDate());
+        dto.setRegDate(entity.getRegDate());
+        dto.setLastOnlineTime(entity.getLastOnlineTime());
         dto.setIsOnline(entity.getIsOnline());
         dto.setIsBlocked(entity.getIsBlocked());
         dto.setIsDeleted(entity.getIsDeleted());
         dto.setPhotoName(entity.getPhotoName());
-
-        if (entity.getCreatedOn() != null) {
-            dto.setCreatedOn(entity.getCreatedOn().toString());
-        }
-
-        if (entity.getUpdatedOn() != null) {
-            dto.setUpdatedOn(entity.getUpdatedOn().toString());
-        }
-
+        dto.setCreatedOn(entity.getCreatedOn());
+        dto.setUpdatedOn(entity.getUpdatedOn());
         dto.setEmojiStatus(entity.getEmojiStatus());
+
         return dto;
     }
 
@@ -330,24 +333,9 @@ public class AccountService {
         if (dto.getFirstName() != null) entity.setFirstName(dto.getFirstName());
         if (dto.getLastName() != null) entity.setLastName(dto.getLastName());
 
-        // Конвертируем String → LocalDate
-        if (dto.getBirthDate() != null && !dto.getBirthDate().isEmpty()) {
-            try {
-                entity.setBirthDate(LocalDate.parse(dto.getBirthDate()));
-            } catch (Exception e) {
-                log.warn("Неверный формат birthDate: {}", dto.getBirthDate());
-            }
-        }
-
-        // Конвертируем String → LocalDateTime
-        if (dto.getLastOnlineTime() != null && !dto.getLastOnlineTime().isEmpty()) {
-            try {
-                entity.setLastOnlineTime(LocalDateTime.parse(dto.getLastOnlineTime()));
-            } catch (Exception e) {
-                log.warn("Неверный формат lastOnlineTime: {}", dto.getLastOnlineTime());
-            }
-        }
-
+        // ✅ Прямое присвоение без парсинга из String
+        if (dto.getBirthDate() != null) entity.setBirthDate(dto.getBirthDate());
+        if (dto.getLastOnlineTime() != null) entity.setLastOnlineTime(dto.getLastOnlineTime());
         if (dto.getIsOnline() != null) entity.setIsOnline(dto.getIsOnline());
         if (dto.getIsBlocked() != null) entity.setIsBlocked(dto.getIsBlocked());
         if (dto.getIsDeleted() != null) entity.setIsDeleted(dto.getIsDeleted());

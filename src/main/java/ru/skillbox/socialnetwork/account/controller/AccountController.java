@@ -138,6 +138,17 @@ public class AccountController {
         return pageDto;
     }
 
+    //
+    @PostMapping("/find")
+    @ResponseStatus(HttpStatus.OK)
+    @Operation(summary = "Найти аккаунты по списку ID")
+    public List<AccountDto> findAccountsByIds(@RequestBody List<UUID> ids) {
+        log.info("🔍 [CONTROLLER] POST /find - Поиск по {} ID", ids.size());
+        List<AccountDto> result = accountService.find(ids);
+        log.info("✅ [CONTROLLER] Найдено {} аккаунтов", result.size());
+        return result;
+    }
+
     // POST /api/v1/account/find → найти по списку ID
     @GetMapping("/accountIds")
     @ResponseStatus(HttpStatus.OK)
@@ -188,8 +199,8 @@ public class AccountController {
     // GET /api/v1/account/search → поиск по строке
     @GetMapping("/search")
     @ResponseStatus(HttpStatus.OK)
-    @Operation(summary = "Поиск аккаунтов по строке")
-    public List<AccountDto> searchAccounts(
+    @Operation(summary = "Поиск аккаунтов с пагинацией")
+    public PageAccountDto searchAccounts(
             @RequestParam(required = false) List<UUID> ids,
             @RequestParam(required = false) String author,
             @RequestParam(required = false) String firstName,
@@ -198,14 +209,22 @@ public class AccountController {
             @RequestParam(required = false) String country,
             @RequestParam(required = false) Boolean isBlocked,
             @RequestParam(required = false) Boolean isDeleted,
+            @RequestParam(required = false) Integer ageTo,
+            @RequestParam(required = false) Integer ageFrom,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size) {
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) List<String> sort) {
 
-        log.info("🔍 [CONTROLLER] GET /search - Расширенный поиск аккаунтов");
-        // TODO: Реализовать расширенный поиск по всем параметрам
-        List<AccountDto> result = accountService.search(author != null ? author : "");
-        log.info("✅ [CONTROLLER] Найдено {} аккаунтов", result.size());
-        return result;
+        log.info("🔍 [CONTROLLER] GET /search - Расширенный поиск");
+
+        Pageable pageable = PageRequest.of(page, size, buildSort(sort));
+        Page<AccountDto> result = accountService.searchWithPagination(
+                ids, author, firstName, lastName, city, country,
+                isBlocked, isDeleted, ageTo, ageFrom, pageable);
+
+        PageAccountDto pageDto = convertToPageAccountDto(result);
+        log.info("✅ [CONTROLLER] Найдено {} аккаунтов", pageDto.getTotalElements());
+        return pageDto;
     }
 
     // GET /api/v1/account/status → получить статус аккаунта

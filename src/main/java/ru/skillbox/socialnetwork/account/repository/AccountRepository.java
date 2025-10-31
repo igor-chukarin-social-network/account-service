@@ -7,6 +7,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import ru.skillbox.socialnetwork.account.entity.AccountEntity;
+
+import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -36,17 +38,21 @@ public interface AccountRepository extends JpaRepository<AccountEntity, UUID> {
             "(:city IS NULL OR LOWER(a.city) LIKE LOWER(CONCAT('%', :city, '%'))) AND " +
             "(:country IS NULL OR LOWER(a.country) LIKE LOWER(CONCAT('%', :country, '%'))) AND " +
             "(:isBlocked IS NULL OR a.isBlocked = :isBlocked) AND " +
-            "(:isDeleted IS NULL OR a.isDeleted = :isDeleted)")
+            "(:isDeleted IS NULL OR a.isDeleted = :isDeleted) AND " +
+            "(:birthDateFrom IS NULL OR a.birthDate >= :birthDateFrom) AND " +
+            "(:birthDateTo IS NULL OR a.birthDate <= :birthDateTo)")
     Page<AccountEntity> searchByFilter(
             @Param("ids") List<UUID> ids,
-            @Param("email") String email,
-            @Param("firstName") String firstName,
-            @Param("lastName") String lastName,
-            @Param("city") String city,
-            @Param("country") String country,
-            @Param("isBlocked") Boolean isBlocked,
-            @Param("isDeleted") Boolean isDeleted,
-            Pageable pageable
+            @Param("author") String author,           // ✅
+            @Param("firstName") String firstName,     // ✅
+            @Param("lastName") String lastName,       // ✅
+            @Param("city") String city,               // ✅
+            @Param("country") String country,         // ✅
+            @Param("isBlocked") Boolean isBlocked,    // ✅
+            @Param("isDeleted") Boolean isDeleted,    // ✅
+            @Param("birthDateFrom") LocalDateTime birthDateFrom,  // ✅
+            @Param("birthDateTo") LocalDateTime birthDateTo,      // ✅
+            Pageable pageable                         // ✅
     );
 
     // Получить все ID
