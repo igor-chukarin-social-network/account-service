@@ -4,9 +4,7 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.*;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import lombok.extern.slf4j.Slf4j;
@@ -19,6 +17,7 @@ import ru.skillbox.socialnetwork.authentication.events.NewUserRegisteredEvent;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -58,6 +57,7 @@ public class AccountService {
         log.info("✅ Аккаунт сохранён: id={}, email={}", account.getId(), account.getEmail());
     }
 
+
     private void checkAccountAvailability(AccountEntity account) {
         if (Boolean.TRUE.equals(account.getIsDeleted())) {
             log.warn("🚫 Попытка операции с удаленным аккаунтом: {}", account.getId());
@@ -67,6 +67,30 @@ public class AccountService {
             log.warn("🚫 Попытка операции с заблокированным аккаунтом: {}", account.getId());
             throw new RuntimeException("Account is blocked");
         }
+    }
+
+    public Page<AccountDto> getAccountsByIds(List<UUID> ids, Pageable pageable) {
+        if (ids == null || ids.isEmpty()) {
+            return Page.empty(pageable);
+        }
+
+        List<AccountEntity> entities = accountRepository.findByIdIn(ids);
+
+        List<AccountDto> accounts = entities.stream()
+                .map(this::mapToDto) // ✅ Используем существующий mapToDto
+                .collect(Collectors.toList());
+
+        // ✅ Сравниваем UUID.fromString(dto.getId) с входящим списком UUID
+        List<AccountDto> filteredAccounts = accounts.stream()
+                .filter(dto -> ids.contains(UUID.fromString(dto.getId())))
+                .collect(Collectors.toList());
+
+        int start = (int) Math.min(pageable.getOffset(), filteredAccounts.size());
+        int end = Math.min(start + pageable.getPageSize(), filteredAccounts.size());
+
+        List<AccountDto> pagedContent = filteredAccounts.subList(start, end);
+
+        return new PageImpl<>(pagedContent, pageable, filteredAccounts.size());
     }
 
     @Cacheable(value = "account", key = "#id")

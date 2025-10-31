@@ -2,6 +2,8 @@ package ru.skillbox.socialnetwork.account.dto;
 
 import lombok.Data;
 import com.fasterxml.jackson.annotation.JsonFormat;
+import org.springframework.stereotype.Component;
+import ru.skillbox.socialnetwork.account.entity.AccountEntity;
 
 @Data
 public class AccountDto {
@@ -37,5 +39,6 @@ public class AccountDto {
     private String updatedOn;  // LocalDateTime → String format: date-time
 
     private String emojiStatus;
+
 
 }

@@ -6,6 +6,9 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.*;
@@ -15,6 +18,7 @@ import ru.skillbox.socialnetwork.account.service.AccountService;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -135,14 +139,50 @@ public class AccountController {
     }
 
     // POST /api/v1/account/find → найти по списку ID
-    @PostMapping("/find")
+    @GetMapping("/accountIds")
     @ResponseStatus(HttpStatus.OK)
-    @Operation(summary = "Найти аккаунты по списку ID")
-    public List<AccountDto> getAccountsByIds(@RequestBody List<UUID> ids) {
-        log.info("🔍 [CONTROLLER] POST /find - Поиск по списку ID: {} IDs", ids.size());
-        List<AccountDto> result = accountService.find(ids);
-        log.info("✅ [CONTROLLER] Найдено {} аккаунтов", result.size());
+    @Operation(summary = "Получить аккаунты по списку ID с пагинацией")
+    public PageAccountDto getAccountsByIds(
+            @RequestParam("ids") List<UUID> ids,
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "10") int size,
+            @RequestParam(name = "sort", required = false) List<String> sort) {
+
+        log.info("📋 GET /accountIds - Поиск по {} ID, page={}, size={}", ids.size(), page, size);
+
+        Pageable pageable = PageRequest.of(page, size, buildSort(sort));
+        Page<AccountDto> accountPage = accountService.getAccountsByIds(ids, pageable);
+
+        PageAccountDto result = convertToPageAccountDto(accountPage);
+        log.info("✅ Найдено {} аккаунтов", result.getContent().size());
         return result;
+    }
+
+    private Sort buildSort(List<String> sortParams) {
+        if (sortParams == null || sortParams.isEmpty()) {
+            return Sort.by(Sort.Direction.ASC, "id");
+        }
+
+        List<Sort.Order> orders = new ArrayList<>();
+        for (String param : sortParams) {
+            String property;
+            Sort.Direction direction = Sort.Direction.ASC;
+
+            if (param.contains(",")) {
+                String[] parts = param.split(",", 2);
+                property = parts[0].trim();
+                try {
+                    direction = Sort.Direction.fromString(parts[1].trim());
+                } catch (IllegalArgumentException e) {
+                    direction = Sort.Direction.ASC;
+                }
+            } else {
+                property = param.trim();
+            }
+
+            orders.add(Sort.Order.by(property).with(direction));
+        }
+        return Sort.by(orders);
     }
 
     // GET /api/v1/account/search → поиск по строке
@@ -165,21 +205,6 @@ public class AccountController {
         // TODO: Реализовать расширенный поиск по всем параметрам
         List<AccountDto> result = accountService.search(author != null ? author : "");
         log.info("✅ [CONTROLLER] Найдено {} аккаунтов", result.size());
-        return result;
-    }
-
-    // GET /api/v1/account/accountIds → получить список всех ID (возвращает PageAccountDto)
-    @GetMapping("/accountIds")
-    @ResponseStatus(HttpStatus.OK)
-    @Operation(summary = "Получить список всех ID аккаунтов")
-    public PageAccountDto getAccountIds(
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size) {
-
-        log.info("📋 [CONTROLLER] GET /accountIds - Получение аккаунтов: page={}, size={}", page, size);
-        Page<AccountDto> accountPage = accountService.getAll(page, size);
-        PageAccountDto result = convertToPageAccountDto(accountPage);
-        log.info("✅ [CONTROLLER] Получено {} аккаунтов", result.getTotalElements());
         return result;
     }
 

@@ -17,6 +17,7 @@ import java.util.List;
 public interface AccountRepository extends JpaRepository<AccountEntity, UUID> {
 
     Optional<AccountEntity> findByEmail(String email);
+    List<AccountEntity> findByIdIn(List<UUID> ids);
 
     // Поиск по строке
     @Query("SELECT a FROM AccountEntity a WHERE " +
