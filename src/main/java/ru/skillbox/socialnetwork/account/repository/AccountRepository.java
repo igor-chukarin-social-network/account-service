@@ -31,8 +31,7 @@ public interface AccountRepository extends JpaRepository<AccountEntity, UUID> {
 
     // Поиск по фильтру
     @Query(value = "SELECT * FROM accounts a WHERE " +
-            "(CAST(:ids AS UUID[]) IS NULL OR a.id = ANY(:ids)) AND " + // ✅ Осталась только одна проверка
-            "(:email IS NULL OR a.email ILIKE CONCAT('%', :email, '%')) AND " +
+            "(CAST(:ids AS UUID[]) IS NULL OR a.id = ANY(:ids)) AND " +
             "(:author IS NULL OR (a.first_name ILIKE CONCAT('%', :author, '%') OR a.last_name ILIKE CONCAT('%', :author, '%'))) AND " +
             "(:firstName IS NULL OR a.first_name ILIKE CONCAT('%', :firstName, '%')) AND " +
             "(:lastName IS NULL OR a.last_name ILIKE CONCAT('%', :lastName, '%')) AND " +
@@ -43,8 +42,7 @@ public interface AccountRepository extends JpaRepository<AccountEntity, UUID> {
             "(:birthDateFrom IS NULL OR a.birth_date >= :birthDateFrom) AND " +
             "(:birthDateTo IS NULL OR a.birth_date <= :birthDateTo)",
             countQuery = "SELECT count(*) FROM accounts a WHERE " +
-                    "(array_length(:ids, 1) IS NULL OR a.id IN (:ids)) AND " +
-                    "(:email IS NULL OR a.email ILIKE CONCAT('%', :email, '%')) AND " +
+                    "(CAST(:ids AS UUID[]) IS NULL OR a.id = ANY(:ids)) AND " +
                     "(:author IS NULL OR (a.first_name ILIKE CONCAT('%', :author, '%') OR a.last_name ILIKE CONCAT('%', :author, '%'))) AND " +
                     "(:firstName IS NULL OR a.first_name ILIKE CONCAT('%', :firstName, '%')) AND " +
                     "(:lastName IS NULL OR a.last_name ILIKE CONCAT('%', :lastName, '%')) AND " +
@@ -57,7 +55,6 @@ public interface AccountRepository extends JpaRepository<AccountEntity, UUID> {
             nativeQuery = true)
     Page<AccountEntity> searchByFilter(
             @Param("ids") List<UUID> ids,
-            //@Param("email") String email,
             @Param("author") String author,
             @Param("firstName") String firstName,
             @Param("lastName") String lastName,
