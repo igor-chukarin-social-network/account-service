@@ -31,23 +31,25 @@ public interface AccountRepository extends JpaRepository<AccountEntity, UUID> {
 
     // Поиск по фильтру
     @Query(value = "SELECT * FROM accounts a WHERE " +
-            "(COALESCE(:ids, NULL) IS NULL OR a.id IN (:ids)) AND " +  // ✅ Исправлено
-            "(:email IS NULL OR LOWER(convert_from(a.email, 'UTF-8')) LIKE LOWER(CONCAT('%', :email, '%'))) AND " +
-            "(:firstName IS NULL OR LOWER(convert_from(a.first_name, 'UTF-8')) LIKE LOWER(CONCAT('%', :firstName, '%'))) AND " +
-            "(:lastName IS NULL OR LOWER(convert_from(a.last_name, 'UTF-8')) LIKE LOWER(CONCAT('%', :lastName, '%'))) AND " +
-            "(:city IS NULL OR LOWER(convert_from(a.city, 'UTF-8')) LIKE LOWER(CONCAT('%', :city, '%'))) AND " +
-            "(:country IS NULL OR LOWER(convert_from(a.country, 'UTF-8')) LIKE LOWER(CONCAT('%', :country, '%'))) AND " +
+            "(COALESCE(:ids, NULL) IS NULL OR a.id IN (:ids)) AND " +
+            "(:email IS NULL OR LOWER(a.email) LIKE LOWER(CONCAT('%', :email, '%'))) AND " +
+            "(:author IS NULL OR LOWER(a.first_name) LIKE LOWER(CONCAT('%', :author, '%')) OR LOWER(a.last_name) LIKE LOWER(CONCAT('%', :author, '%'))) AND " +
+            "(:firstName IS NULL OR LOWER(a.first_name) LIKE LOWER(CONCAT('%', :firstName, '%'))) AND " +
+            "(:lastName IS NULL OR LOWER(a.last_name) LIKE LOWER(CONCAT('%', :lastName, '%'))) AND " +
+            "(:city IS NULL OR LOWER(a.city) LIKE LOWER(CONCAT('%', :city, '%'))) AND " +
+            "(:country IS NULL OR LOWER(a.country) LIKE LOWER(CONCAT('%', :country, '%'))) AND " +
             "(:isBlocked IS NULL OR a.is_blocked = :isBlocked) AND " +
             "(:isDeleted IS NULL OR a.is_deleted = :isDeleted) AND " +
             "(:birthDateFrom IS NULL OR a.birth_date >= :birthDateFrom) AND " +
             "(:birthDateTo IS NULL OR a.birth_date <= :birthDateTo)",
             countQuery = "SELECT count(*) FROM accounts a WHERE " +
-                    "(COALESCE(:ids, NULL) IS NULL OR a.id IN (:ids)) AND " +  // ✅ Исправлено
-                    "(:email IS NULL OR LOWER(convert_from(a.email, 'UTF-8')) LIKE LOWER(CONCAT('%', :email, '%'))) AND " +
-                    "(:firstName IS NULL OR LOWER(convert_from(a.first_name, 'UTF-8')) LIKE LOWER(CONCAT('%', :firstName, '%'))) AND " +
-                    "(:lastName IS NULL OR LOWER(convert_from(a.last_name, 'UTF-8')) LIKE LOWER(CONCAT('%', :lastName, '%'))) AND " +
-                    "(:city IS NULL OR LOWER(convert_from(a.city, 'UTF-8')) LIKE LOWER(CONCAT('%', :city, '%'))) AND " +
-                    "(:country IS NULL OR LOWER(convert_from(a.country, 'UTF-8')) LIKE LOWER(CONCAT('%', :country, '%'))) AND " +
+                    "(COALESCE(:ids, NULL) IS NULL OR a.id IN (:ids)) AND " +
+                    "(:email IS NULL OR LOWER(a.email) LIKE LOWER(CONCAT('%', :email, '%'))) AND " +
+                    "(:author IS NULL OR LOWER(a.first_name) LIKE LOWER(CONCAT('%', :author, '%')) OR LOWER(a.last_name) LIKE LOWER(CONCAT('%', :author, '%'))) AND " +
+                    "(:firstName IS NULL OR LOWER(a.first_name) LIKE LOWER(CONCAT('%', :firstName, '%'))) AND " +
+                    "(:lastName IS NULL OR LOWER(a.last_name) LIKE LOWER(CONCAT('%', :lastName, '%'))) AND " +
+                    "(:city IS NULL OR LOWER(a.city) LIKE LOWER(CONCAT('%', :city, '%'))) AND " +
+                    "(:country IS NULL OR LOWER(a.country) LIKE LOWER(CONCAT('%', :country, '%'))) AND " +
                     "(:isBlocked IS NULL OR a.is_blocked = :isBlocked) AND " +
                     "(:isDeleted IS NULL OR a.is_deleted = :isDeleted) AND " +
                     "(:birthDateFrom IS NULL OR a.birth_date >= :birthDateFrom) AND " +
