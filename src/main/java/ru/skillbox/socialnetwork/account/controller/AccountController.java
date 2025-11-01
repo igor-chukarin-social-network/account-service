@@ -18,9 +18,8 @@ import ru.skillbox.socialnetwork.account.service.AccountService;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
 
 @Slf4j
 @RestController
@@ -197,9 +196,43 @@ public class AccountController {
     }
 
     // GET /api/v1/account/search → поиск по строке
+//    @GetMapping("/search")
+//    @ResponseStatus(HttpStatus.OK)
+//    @Operation(summary = "Поиск аккаунтов с пагинацией")
+//    public PageAccountDto searchAccounts(
+//            @RequestParam(required = false) List<UUID> ids,
+//            @RequestParam(required = false) String author,
+//            @RequestParam(required = false) String firstName,
+//            @RequestParam(required = false) String lastName,
+//            @RequestParam(required = false) String city,
+//            @RequestParam(required = false) String country,
+//            @RequestParam(required = false) Boolean isBlocked,
+//            @RequestParam(required = false) Boolean isDeleted,
+//            @RequestParam(required = false) Integer ageTo,
+//            @RequestParam(required = false) Integer ageFrom,
+//            @RequestParam(defaultValue = "0") int page,
+//            @RequestParam(defaultValue = "10") int size,
+//            @RequestParam(required = false) List<String> sort) {
+//
+//        log.info("🔍 [CONTROLLER] GET /search - Расширенный поиск");
+//
+//
+//        log.info("📋 Параметры поиска: ids={}, author={}, firstName={}, lastName={}, city={}, country={}, " +
+//                        "isBlocked={}, isDeleted={}, ageTo={}, ageFrom={}, page={}, size={}",
+//                ids, author, firstName, lastName, city, country,
+//                isBlocked, isDeleted, ageTo, ageFrom, page, size);
+//
+//        Pageable pageable = PageRequest.of(page, size, buildSort(sort));
+//        Page<AccountDto> result = accountService.searchWithPagination(
+//                ids, author, firstName, lastName, city, country,
+//                isBlocked, isDeleted, ageTo, ageFrom, pageable);
+//
+//        PageAccountDto pageDto = convertToPageAccountDto(result);
+//        log.info("✅ [CONTROLLER] Найдено {} аккаунтов", pageDto.getTotalElements());
+//        return pageDto;
+//    }
+
     @GetMapping("/search")
-    @ResponseStatus(HttpStatus.OK)
-    @Operation(summary = "Поиск аккаунтов с пагинацией")
     public PageAccountDto searchAccounts(
             @RequestParam(required = false) List<UUID> ids,
             @RequestParam(required = false) String author,
@@ -213,23 +246,48 @@ public class AccountController {
             @RequestParam(required = false) Integer ageFrom,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
-            @RequestParam(required = false) List<String> sort) {
-
-        log.info("🔍 [CONTROLLER] GET /search - Расширенный поиск");
-
-
-        log.info("📋 Параметры поиска: ids={}, author={}, firstName={}, lastName={}, city={}, country={}, " +
-                        "isBlocked={}, isDeleted={}, ageTo={}, ageFrom={}, page={}, size={}",
+            @RequestParam(required = false) List<String> sort
+    ) {
+        log.info("📬 [CONTROLLER] GET /search - Начало обработки запроса");
+        log.info("📋 Сырые параметры: ids={}, author={}, firstName={}, lastName={}, city={}, country={}, " +
+                        "isBlocked={}, isDeleted={}, ageTo={}, ageFrom={}, page={}, size={}, sort={}",
                 ids, author, firstName, lastName, city, country,
-                isBlocked, isDeleted, ageTo, ageFrom, page, size);
+                isBlocked, isDeleted, ageTo, ageFrom, page, size, sort);
+
+        // Если пришёл кривой параметр '0=size%3D3', попробуем его распарсить
+        if (author == null && firstName == null && lastName == null && city == null) {
+            String rawParam = java.net.URLDecoder.decode(author != null ? author : "", StandardCharsets.UTF_8);
+            if (rawParam.contains("=")) {
+                Map<String, String> parsed = new HashMap<>();
+                for (String pair : rawParam.split("&")) {
+                    String[] parts = pair.split("=", 2);
+                    if (parts.length == 2) {
+                        parsed.put(parts[0], parts[1]);
+                    }
+                }
+                // Перезаписываем параметры, если нашли
+                if (parsed.containsKey("author")) author = parsed.get("author");
+                if (parsed.containsKey("firstName")) firstName = parsed.get("firstName");
+                if (parsed.containsKey("lastName")) lastName = parsed.get("lastName");
+                if (parsed.containsKey("city")) city = parsed.get("city");
+                if (parsed.containsKey("country")) country = parsed.get("country");
+                if (parsed.containsKey("isBlocked")) isBlocked = Boolean.parseBoolean(parsed.get("isBlocked"));
+                if (parsed.containsKey("isDeleted")) isDeleted = Boolean.parseBoolean(parsed.get("isDeleted"));
+                if (parsed.containsKey("ageTo")) ageTo = Integer.parseInt(parsed.get("ageTo"));
+                if (parsed.containsKey("ageFrom")) ageFrom = Integer.parseInt(parsed.get("ageFrom"));
+                if (parsed.containsKey("page")) page = Integer.parseInt(parsed.get("page"));
+                if (parsed.containsKey("size")) size = Integer.parseInt(parsed.get("size"));
+            }
+        }
 
         Pageable pageable = PageRequest.of(page, size, buildSort(sort));
         Page<AccountDto> result = accountService.searchWithPagination(
                 ids, author, firstName, lastName, city, country,
-                isBlocked, isDeleted, ageTo, ageFrom, pageable);
+                isBlocked, isDeleted, ageTo, ageFrom, pageable
+        );
 
         PageAccountDto pageDto = convertToPageAccountDto(result);
-        log.info("✅ [CONTROLLER] Найдено {} аккаунтов", pageDto.getTotalElements());
+        log.info("✅ [CONTROLLER] Поиск завершён. Найдено: {} записей", pageDto.getTotalElements());
         return pageDto;
     }
 
