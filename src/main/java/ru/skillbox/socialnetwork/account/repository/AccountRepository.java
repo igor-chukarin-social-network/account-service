@@ -31,6 +31,7 @@ public interface AccountRepository extends JpaRepository<AccountEntity, UUID> {
 
     // Поиск по фильтру
     @Query(value = "SELECT * FROM accounts a WHERE " +
+            "(:ids IS NULL OR a.id = ANY(CAST(:ids AS UUID[]))) AND " +
             "(CAST(:ids AS TEXT) IS NULL OR a.id IN (:ids)) AND " +
             "(:email IS NULL OR a.email ILIKE CONCAT('%', :email, '%')) AND " +
             "(:author IS NULL OR (a.first_name ILIKE CONCAT('%', :author, '%') OR a.last_name ILIKE CONCAT('%', :author, '%'))) AND " +
