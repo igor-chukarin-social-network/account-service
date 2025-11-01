@@ -30,17 +30,29 @@ public interface AccountRepository extends JpaRepository<AccountEntity, UUID> {
     List<AccountEntity> findByQuery(@Param("query") String query);
 
     // Поиск по фильтру
-    @Query("SELECT a FROM AccountEntity a WHERE " +
+    @Query(value = "SELECT * FROM accounts a WHERE " +
             "(:ids IS NULL OR a.id IN :ids) AND " +
-            "(:email IS NULL OR LOWER(CAST(a.email AS text)) LIKE LOWER(CONCAT('%', :email, '%'))) AND " +
-            "(:firstName IS NULL OR LOWER(CAST(a.firstName AS text)) LIKE LOWER(CONCAT('%', :firstName, '%'))) AND " +
-            "(:lastName IS NULL OR LOWER(CAST(a.lastName AS text)) LIKE LOWER(CONCAT('%', :lastName, '%'))) AND " +
-            "(:city IS NULL OR LOWER(CAST(a.city AS text)) LIKE LOWER(CONCAT('%', :city, '%'))) AND " +
-            "(:country IS NULL OR LOWER(CAST(a.country AS text)) LIKE LOWER(CONCAT('%', :country, '%'))) AND " +
-            "(:isBlocked IS NULL OR a.isBlocked = :isBlocked) AND " +
-            "(:isDeleted IS NULL OR a.isDeleted = :isDeleted) AND " +
-            "(:birthDateFrom IS NULL OR a.birthDate >= :birthDateFrom) AND " +
-            "(:birthDateTo IS NULL OR a.birthDate <= :birthDateTo)")
+            "(:email IS NULL OR LOWER(convert_from(a.email, 'UTF-8')) LIKE LOWER(CONCAT('%', :email, '%'))) AND " +
+            "(:firstName IS NULL OR LOWER(convert_from(a.first_name, 'UTF-8')) LIKE LOWER(CONCAT('%', :firstName, '%'))) AND " +
+            "(:lastName IS NULL OR LOWER(convert_from(a.last_name, 'UTF-8')) LIKE LOWER(CONCAT('%', :lastName, '%'))) AND " +
+            "(:city IS NULL OR LOWER(convert_from(a.city, 'UTF-8')) LIKE LOWER(CONCAT('%', :city, '%'))) AND " +
+            "(:country IS NULL OR LOWER(convert_from(a.country, 'UTF-8')) LIKE LOWER(CONCAT('%', :country, '%'))) AND " +
+            "(:isBlocked IS NULL OR a.is_blocked = :isBlocked) AND " +
+            "(:isDeleted IS NULL OR a.is_deleted = :isDeleted) AND " +
+            "(:birthDateFrom IS NULL OR a.birth_date >= :birthDateFrom) AND " +
+            "(:birthDateTo IS NULL OR a.birth_date <= :birthDateTo)",
+            countQuery = "SELECT count(*) FROM accounts a WHERE " +
+                    "(:ids IS NULL OR a.id IN :ids) AND " +
+                    "(:email IS NULL OR LOWER(convert_from(a.email, 'UTF-8')) LIKE LOWER(CONCAT('%', :email, '%'))) AND " +
+                    "(:firstName IS NULL OR LOWER(convert_from(a.first_name, 'UTF-8')) LIKE LOWER(CONCAT('%', :firstName, '%'))) AND " +
+                    "(:lastName IS NULL OR LOWER(convert_from(a.last_name, 'UTF-8')) LIKE LOWER(CONCAT('%', :lastName, '%'))) AND " +
+                    "(:city IS NULL OR LOWER(convert_from(a.city, 'UTF-8')) LIKE LOWER(CONCAT('%', :city, '%'))) AND " +
+                    "(:country IS NULL OR LOWER(convert_from(a.country, 'UTF-8')) LIKE LOWER(CONCAT('%', :country, '%'))) AND " +
+                    "(:isBlocked IS NULL OR a.is_blocked = :isBlocked) AND " +
+                    "(:isDeleted IS NULL OR a.is_deleted = :isDeleted) AND " +
+                    "(:birthDateFrom IS NULL OR a.birth_date >= :birthDateFrom) AND " +
+                    "(:birthDateTo IS NULL OR a.birth_date <= :birthDateTo)",
+            nativeQuery = true)
     Page<AccountEntity> searchByFilter(
             @Param("ids") List<UUID> ids,
             @Param("email") String email,
