@@ -31,25 +31,25 @@ public interface AccountRepository extends JpaRepository<AccountEntity, UUID> {
 
     // Поиск по фильтру
     @Query(value = "SELECT * FROM accounts a WHERE " +
-            "(COALESCE(:ids, NULL) IS NULL OR a.id IN (:ids)) AND " +
-            "(:email IS NULL OR LOWER(a.email) LIKE LOWER(CONCAT('%', :email, '%'))) AND " +
-            "(:author IS NULL OR LOWER(a.first_name) LIKE LOWER(CONCAT('%', :author, '%')) OR LOWER(a.last_name) LIKE LOWER(CONCAT('%', :author, '%'))) AND " +
-            "(:firstName IS NULL OR LOWER(a.first_name) LIKE LOWER(CONCAT('%', :firstName, '%'))) AND " +
-            "(:lastName IS NULL OR LOWER(a.last_name) LIKE LOWER(CONCAT('%', :lastName, '%'))) AND " +
-            "(:city IS NULL OR LOWER(a.city) LIKE LOWER(CONCAT('%', :city, '%'))) AND " +
-            "(:country IS NULL OR LOWER(a.country) LIKE LOWER(CONCAT('%', :country, '%'))) AND " +
+            "(COALESCE(:ids) IS NULL OR a.id IN (:ids)) AND " +
+            "(:email IS NULL OR LOWER(a.email) LIKE LOWER(CONCAT('%', CAST(:email AS TEXT), '%'))) AND " +
+            "(:author IS NULL OR (LOWER(a.first_name) LIKE LOWER(CONCAT('%', CAST(:author AS TEXT), '%')) OR LOWER(a.last_name) LIKE LOWER(CONCAT('%', CAST(:author AS TEXT), '%')))) AND " +
+            "(:firstName IS NULL OR LOWER(a.first_name) LIKE LOWER(CONCAT('%', CAST(:firstName AS TEXT), '%'))) AND " +
+            "(:lastName IS NULL OR LOWER(a.last_name) LIKE LOWER(CONCAT('%', CAST(:lastName AS TEXT), '%'))) AND " +
+            "(:city IS NULL OR LOWER(a.city) LIKE LOWER(CONCAT('%', CAST(:city AS TEXT), '%'))) AND " +
+            "(:country IS NULL OR LOWER(a.country) LIKE LOWER(CONCAT('%', CAST(:country AS TEXT), '%'))) AND " +
             "(:isBlocked IS NULL OR a.is_blocked = :isBlocked) AND " +
             "(:isDeleted IS NULL OR a.is_deleted = :isDeleted) AND " +
             "(:birthDateFrom IS NULL OR a.birth_date >= :birthDateFrom) AND " +
             "(:birthDateTo IS NULL OR a.birth_date <= :birthDateTo)",
             countQuery = "SELECT count(*) FROM accounts a WHERE " +
-                    "(COALESCE(:ids, NULL) IS NULL OR a.id IN (:ids)) AND " +
-                    "(:email IS NULL OR LOWER(a.email) LIKE LOWER(CONCAT('%', :email, '%'))) AND " +
-                    "(:author IS NULL OR LOWER(a.first_name) LIKE LOWER(CONCAT('%', :author, '%')) OR LOWER(a.last_name) LIKE LOWER(CONCAT('%', :author, '%'))) AND " +
-                    "(:firstName IS NULL OR LOWER(a.first_name) LIKE LOWER(CONCAT('%', :firstName, '%'))) AND " +
-                    "(:lastName IS NULL OR LOWER(a.last_name) LIKE LOWER(CONCAT('%', :lastName, '%'))) AND " +
-                    "(:city IS NULL OR LOWER(a.city) LIKE LOWER(CONCAT('%', :city, '%'))) AND " +
-                    "(:country IS NULL OR LOWER(a.country) LIKE LOWER(CONCAT('%', :country, '%'))) AND " +
+                    "(COALESCE(:ids) IS NULL OR a.id IN (:ids)) AND " +
+                    "(:email IS NULL OR LOWER(a.email) LIKE LOWER(CONCAT('%', CAST(:email AS TEXT), '%'))) AND " +
+                    "(:author IS NULL OR (LOWER(a.first_name) LIKE LOWER(CONCAT('%', CAST(:author AS TEXT), '%')) OR LOWER(a.last_name) LIKE LOWER(CONCAT('%', CAST(:author AS TEXT), '%')))) AND " +
+                    "(:firstName IS NULL OR LOWER(a.first_name) LIKE LOWER(CONCAT('%', CAST(:firstName AS TEXT), '%'))) AND " +
+                    "(:lastName IS NULL OR LOWER(a.last_name) LIKE LOWER(CONCAT('%', CAST(:lastName AS TEXT), '%'))) AND " +
+                    "(:city IS NULL OR LOWER(a.city) LIKE LOWER(CONCAT('%', CAST(:city AS TEXT), '%'))) AND " +
+                    "(:country IS NULL OR LOWER(a.country) LIKE LOWER(CONCAT('%', CAST(:country AS TEXT), '%'))) AND " +
                     "(:isBlocked IS NULL OR a.is_blocked = :isBlocked) AND " +
                     "(:isDeleted IS NULL OR a.is_deleted = :isDeleted) AND " +
                     "(:birthDateFrom IS NULL OR a.birth_date >= :birthDateFrom) AND " +
