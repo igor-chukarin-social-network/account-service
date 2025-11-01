@@ -57,7 +57,7 @@ public interface AccountRepository extends JpaRepository<AccountEntity, UUID> {
             nativeQuery = true)
     Page<AccountEntity> searchByFilter(
             @Param("ids") List<UUID> ids,
-            @Param("email") String email,
+            //@Param("email") String email,
             @Param("author") String author,
             @Param("firstName") String firstName,
             @Param("lastName") String lastName,
