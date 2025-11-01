@@ -31,7 +31,7 @@ public interface AccountRepository extends JpaRepository<AccountEntity, UUID> {
 
     // Поиск по фильтру
     @Query(value = "SELECT * FROM accounts a WHERE " +
-            "(:ids IS NULL OR a.id IN :ids) AND " +
+            "(COALESCE(:ids, NULL) IS NULL OR a.id IN (:ids)) AND " +  // ✅ Исправлено
             "(:email IS NULL OR LOWER(convert_from(a.email, 'UTF-8')) LIKE LOWER(CONCAT('%', :email, '%'))) AND " +
             "(:firstName IS NULL OR LOWER(convert_from(a.first_name, 'UTF-8')) LIKE LOWER(CONCAT('%', :firstName, '%'))) AND " +
             "(:lastName IS NULL OR LOWER(convert_from(a.last_name, 'UTF-8')) LIKE LOWER(CONCAT('%', :lastName, '%'))) AND " +
@@ -42,7 +42,7 @@ public interface AccountRepository extends JpaRepository<AccountEntity, UUID> {
             "(:birthDateFrom IS NULL OR a.birth_date >= :birthDateFrom) AND " +
             "(:birthDateTo IS NULL OR a.birth_date <= :birthDateTo)",
             countQuery = "SELECT count(*) FROM accounts a WHERE " +
-                    "(:ids IS NULL OR a.id IN :ids) AND " +
+                    "(COALESCE(:ids, NULL) IS NULL OR a.id IN (:ids)) AND " +  // ✅ Исправлено
                     "(:email IS NULL OR LOWER(convert_from(a.email, 'UTF-8')) LIKE LOWER(CONCAT('%', :email, '%'))) AND " +
                     "(:firstName IS NULL OR LOWER(convert_from(a.first_name, 'UTF-8')) LIKE LOWER(CONCAT('%', :firstName, '%'))) AND " +
                     "(:lastName IS NULL OR LOWER(convert_from(a.last_name, 'UTF-8')) LIKE LOWER(CONCAT('%', :lastName, '%'))) AND " +
