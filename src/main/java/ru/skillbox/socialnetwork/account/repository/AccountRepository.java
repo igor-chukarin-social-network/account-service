@@ -42,7 +42,7 @@ public interface AccountRepository extends JpaRepository<AccountEntity, UUID> {
             "(:birthDateFrom IS NULL OR a.birth_date >= :birthDateFrom) AND " +
             "(:birthDateTo IS NULL OR a.birth_date <= :birthDateTo)",
             countQuery = "SELECT count(*) FROM accounts a WHERE " +
-                    "(CAST(:ids AS UUID[]) IS NULL OR a.id = ANY(:ids)) AND " +
+                    "(CAST(:ids AS UUID[]) IS NULL OR a.id = ANY(:ids)) AND " + // ✅ ТАКОЕ ЖЕ УСЛОВИЕ
                     "(:author IS NULL OR (a.first_name ILIKE CONCAT('%', :author, '%') OR a.last_name ILIKE CONCAT('%', :author, '%'))) AND " +
                     "(:firstName IS NULL OR a.first_name ILIKE CONCAT('%', :firstName, '%')) AND " +
                     "(:lastName IS NULL OR a.last_name ILIKE CONCAT('%', :lastName, '%')) AND " +
