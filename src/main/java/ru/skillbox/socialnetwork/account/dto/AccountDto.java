@@ -1,7 +1,10 @@
 package ru.skillbox.socialnetwork.account.dto;
 
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import lombok.Data;
 import com.fasterxml.jackson.annotation.JsonFormat;
+import ru.skillbox.socialnetwork.account.config.CustomLocalDateDeserializer;
+
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -19,8 +22,9 @@ public class AccountDto {
     private String firstName;
     private String lastName;
 
-    // ✅ Формат как в документации: "2025-10-31"
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
+    // @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
+    // @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd['T'HH:mm:ss.SSS'Z']")
+    @JsonDeserialize(using = CustomLocalDateDeserializer.class)
     private LocalDate birthDate;
 
     // ✅ Формат как в документации: "2025-10-31T12:02:49.740Z"
