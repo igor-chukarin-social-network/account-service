@@ -234,61 +234,59 @@ public class AccountController {
 
     @GetMapping("/search")
     public PageAccountDto searchAccounts(
-            @RequestParam(required = false) List<UUID> ids,
-            @RequestParam(required = false) String author,
-            @RequestParam(required = false) String firstName,
-            @RequestParam(required = false) String lastName,
-            @RequestParam(required = false) String city,
-            @RequestParam(required = false) String country,
-            @RequestParam(required = false) Boolean isBlocked,
-            @RequestParam(required = false) Boolean isDeleted,
-            @RequestParam(required = false) Integer ageTo,
-            @RequestParam(required = false) Integer ageFrom,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size,
-            @RequestParam(required = false) List<String> sort
+            @RequestParam Map<String, String> queryParams
     ) {
-        log.info("📬 [CONTROLLER] GET /search - Начало обработки запроса");
-        log.info("📋 Сырые параметры: ids={}, author={}, firstName={}, lastName={}, city={}, country={}, " +
-                        "isBlocked={}, isDeleted={}, ageTo={}, ageFrom={}, page={}, size={}, sort={}",
-                ids, author, firstName, lastName, city, country,
-                isBlocked, isDeleted, ageTo, ageFrom, page, size, sort);
+        log.info("📬 Получены параметры: {}", queryParams);
 
-        // Если пришёл кривой параметр '0=size%3D3', попробуем его распарсить
-        if (author == null && firstName == null && lastName == null && city == null) {
-            String rawParam = java.net.URLDecoder.decode(author != null ? author : "", StandardCharsets.UTF_8);
-            if (rawParam.contains("=")) {
-                Map<String, String> parsed = new HashMap<>();
-                for (String pair : rawParam.split("&")) {
-                    String[] parts = pair.split("=", 2);
-                    if (parts.length == 2) {
-                        parsed.put(parts[0], parts[1]);
-                    }
+        // Если есть "0=size=3", парсим её
+        String rawParam = queryParams.get("0");
+        if (rawParam != null && rawParam.contains("=")) {
+            for (String pair : rawParam.split("&")) {
+                String[] parts = pair.split("=", 2);
+                if (parts.length == 2) {
+                    queryParams.put(parts[0], parts[1]); // size=3 → key="size", value="3"
                 }
-                // Перезаписываем параметры, если нашли
-                if (parsed.containsKey("author")) author = parsed.get("author");
-                if (parsed.containsKey("firstName")) firstName = parsed.get("firstName");
-                if (parsed.containsKey("lastName")) lastName = parsed.get("lastName");
-                if (parsed.containsKey("city")) city = parsed.get("city");
-                if (parsed.containsKey("country")) country = parsed.get("country");
-                if (parsed.containsKey("isBlocked")) isBlocked = Boolean.parseBoolean(parsed.get("isBlocked"));
-                if (parsed.containsKey("isDeleted")) isDeleted = Boolean.parseBoolean(parsed.get("isDeleted"));
-                if (parsed.containsKey("ageTo")) ageTo = Integer.parseInt(parsed.get("ageTo"));
-                if (parsed.containsKey("ageFrom")) ageFrom = Integer.parseInt(parsed.get("ageFrom"));
-                if (parsed.containsKey("page")) page = Integer.parseInt(parsed.get("page"));
-                if (parsed.containsKey("size")) size = Integer.parseInt(parsed.get("size"));
             }
         }
 
-        Pageable pageable = PageRequest.of(page, size, buildSort(sort));
+        // Теперь извлекаем нормальные значения
+        List<UUID> ids = null;
+        String author = queryParams.get("author");
+        String firstName = queryParams.get("firstName");
+        String lastName = queryParams.get("lastName");
+        String city = queryParams.get("city");
+        String country = queryParams.get("country");
+        Boolean isBlocked = getBoolean(queryParams.get("isBlocked"));
+        Boolean isDeleted = getBoolean(queryParams.get("isDeleted"));
+        Integer ageTo = getInteger(queryParams.get("ageTo"));
+        Integer ageFrom = getInteger(queryParams.get("ageFrom"));
+        Integer page = getInteger(queryParams.get("page")) != null ? getInteger(queryParams.get("page")) : 0;
+        Integer size = getInteger(queryParams.get("size")) != null ? getInteger(queryParams.get("size")) : 10;
+
+        log.info("📋 Распаршенные параметры: author={}, firstName={}, lastName={}, city={}, country={}, " +
+                        "isBlocked={}, isDeleted={}, ageTo={}, ageFrom={}, page={}, size={}",
+                author, firstName, lastName, city, country, isBlocked, isDeleted, ageTo, ageFrom, page, size);
+
+        Pageable pageable = PageRequest.of(page, size);
         Page<AccountDto> result = accountService.searchWithPagination(
                 ids, author, firstName, lastName, city, country,
                 isBlocked, isDeleted, ageTo, ageFrom, pageable
         );
 
-        PageAccountDto pageDto = convertToPageAccountDto(result);
-        log.info("✅ [CONTROLLER] Поиск завершён. Найдено: {} записей", pageDto.getTotalElements());
-        return pageDto;
+        return convertToPageAccountDto(result);
+    }
+
+    private Boolean getBoolean(String value) {
+        return value != null && !value.isEmpty() ? Boolean.parseBoolean(value) : null;
+    }
+
+    private Integer getInteger(String value) {
+        if (value == null || value.isEmpty()) return null;
+        try {
+            return Integer.parseInt(value);
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     // GET /api/v1/account/status → получить статус аккаунта
