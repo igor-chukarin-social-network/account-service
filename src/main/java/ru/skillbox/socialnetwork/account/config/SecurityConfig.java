@@ -41,6 +41,8 @@ public class SecurityConfig {
 
                         // Статус аккаунта для других микросервисов
                         .requestMatchers("/api/v1/account/status/**").permitAll()
+                        // ✅ Разрешить OPTIONS для CORS preflight
+                        .requestMatchers("OPTIONS", "/**").permitAll()
 
                         // === AUTHENTICATED ENDPOINTS (требуют JWT токен) ===
                         .requestMatchers("/api/v1/account/me").authenticated()
