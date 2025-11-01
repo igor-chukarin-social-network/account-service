@@ -43,16 +43,17 @@ public interface AccountRepository extends JpaRepository<AccountEntity, UUID> {
             "(:birthDateTo IS NULL OR a.birthDate <= :birthDateTo)")
     Page<AccountEntity> searchByFilter(
             @Param("ids") List<UUID> ids,
-            @Param("author") String author,           // ✅
-            @Param("firstName") String firstName,     // ✅
-            @Param("lastName") String lastName,       // ✅
-            @Param("city") String city,               // ✅
-            @Param("country") String country,         // ✅
-            @Param("isBlocked") Boolean isBlocked,    // ✅
-            @Param("isDeleted") Boolean isDeleted,    // ✅
-            @Param("birthDateFrom") LocalDateTime birthDateFrom,  // ✅
-            @Param("birthDateTo") LocalDateTime birthDateTo,      // ✅
-            Pageable pageable                         // ✅
+            @Param("email") String email,
+            @Param("author") String author,
+            @Param("firstName") String firstName,
+            @Param("lastName") String lastName,
+            @Param("city") String city,
+            @Param("country") String country,
+            @Param("isBlocked") Boolean isBlocked,
+            @Param("isDeleted") Boolean isDeleted,
+            @Param("birthDateFrom") LocalDateTime birthDateFrom,
+            @Param("birthDateTo") LocalDateTime birthDateTo,
+            Pageable pageable
     );
 
     // Получить все ID

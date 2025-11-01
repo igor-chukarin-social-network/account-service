@@ -8,6 +8,7 @@ import java.util.UUID;
 @Data
 public class AccountSearchDto {
     private List<UUID> ids;
+    private String email;
     private String author;
     private String firstName;
     private String lastName;

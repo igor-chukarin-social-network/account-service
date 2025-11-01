@@ -206,6 +206,7 @@ public class AccountService {
 
         Page<AccountEntity> result = accountRepository.searchByFilter(
                 searchDto.getIds(),
+                searchDto.getEmail(),
                 searchDto.getAuthor(),
                 searchDto.getFirstName(),
                 searchDto.getLastName(),
@@ -289,7 +290,7 @@ public class AccountService {
         }
 
         Page<AccountEntity> result = accountRepository.searchByFilter(
-                ids, author, firstName, lastName, city, country,
+                ids,null, author, firstName, lastName, city, country,
                 isBlocked, isDeleted,
                 birthDateFrom,
                 birthDateTo,
