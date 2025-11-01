@@ -45,9 +45,7 @@ public class SecurityConfig {
                         // === AUTHENTICATED ENDPOINTS (требуют JWT токен) ===
                         .requestMatchers("/api/v1/account/me").authenticated()
                         .requestMatchers("/api/v1/account/me/**").authenticated()
-
-                        // === ADMIN ENDPOINTS (можно добавить позже) ===
-                        // .requestMatchers("/api/v1/account/block/**").hasRole("ADMIN")
+                        .requestMatchers("/api/v1/account/search/**").authenticated()
 
                         // === ВСЕ ОСТАЛЬНЫЕ ТРЕБУЮТ АУТЕНТИФИКАЦИИ ===
                         .anyRequest().authenticated()

@@ -9,6 +9,7 @@ ru\skillbox\socialnetwork\account\entity\AccountEntity$AccountEntityBuilder.clas
 ru\skillbox\socialnetwork\account\dto\jwt\ValidateRequest.class
 ru\skillbox\socialnetwork\account\dto\AccountDto.class
 ru\skillbox\socialnetwork\account\dto\PageableObject.class
+ru\skillbox\socialnetwork\account\config\CustomLocalDateDeserializer.class
 ru\skillbox\socialnetwork\account\controller\AccountController.class
 ru\skillbox\socialnetwork\account\dto\AccountStatus.class
 ru\skillbox\socialnetwork\account\controller\HealthController.class

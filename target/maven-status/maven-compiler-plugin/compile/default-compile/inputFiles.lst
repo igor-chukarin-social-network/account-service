@@ -1,5 +1,6 @@
 C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\account\client\AuthClient.java
 C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\account\config\CacheConfig.java
+C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\account\config\CustomLocalDateDeserializer.java
 C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\account\config\JwtAuthenticationFilter.java
 C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\account\config\JwtClient.java
 C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\account\config\JwtValidationResponse.java
