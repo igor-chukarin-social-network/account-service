@@ -217,6 +217,12 @@ public class AccountController {
 
         log.info("🔍 [CONTROLLER] GET /search - Расширенный поиск");
 
+
+        log.info("📋 Параметры поиска: ids={}, author={}, firstName={}, lastName={}, city={}, country={}, " +
+                        "isBlocked={}, isDeleted={}, ageTo={}, ageFrom={}, page={}, size={}",
+                ids, author, firstName, lastName, city, country,
+                isBlocked, isDeleted, ageTo, ageFrom, page, size);
+
         Pageable pageable = PageRequest.of(page, size, buildSort(sort));
         Page<AccountDto> result = accountService.searchWithPagination(
                 ids, author, firstName, lastName, city, country,
