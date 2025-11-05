@@ -202,6 +202,20 @@ public class AccountService {
                 filterDto.getPageSize() != null ? filterDto.getPageSize() : 10
         );
 
+        log.info("🔍 [SERVICE] searchByFilter - Начало поиска по фильтру");
+        log.info("📋 [SERVICE] Параметры поиска:");
+        log.info("   - IDs: {}", searchDto.getIds());
+        log.info("   - Author: {}", searchDto.getAuthor());
+        log.info("   - FirstName: {}", searchDto.getFirstName());
+        log.info("   - LastName: {}", searchDto.getLastName());
+        log.info("   - City: {}", searchDto.getCity());
+        log.info("   - Country: {}", searchDto.getCountry());
+        log.info("   - IsBlocked: {}", searchDto.getIsBlocked());
+        log.info("   - IsDeleted: {}", searchDto.getIsDeleted());
+        log.info("   - BirthDateFrom: {}", searchDto.getBirthDateFrom());
+        log.info("   - BirthDateTo: {}", searchDto.getBirthDateTo());
+        log.info("   - Pageable: page={}, size={}", pageable.getPageNumber(), pageable.getPageSize());
+
         Page<AccountEntity> result = accountRepository.searchByFilter(
                 searchDto.getIds(),
                 //searchDto.getEmail(),
