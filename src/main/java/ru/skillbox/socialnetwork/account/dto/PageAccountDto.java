@@ -1,20 +1,17 @@
 package ru.skillbox.socialnetwork.account.dto;
 
-import lombok.Data;
 import java.util.List;
 
-@Data
-public class PageAccountDto {
-    private Long totalElements;
-    private Integer totalPages;
-    private Integer size;
-    private List<AccountDto> content;
-    private Integer number;
-    private SortObject sort;
-    private Boolean first;
-    private Boolean last;
-    private Integer numberOfElements;
-    private PageableObject pageable;
-    private Boolean empty;
-}
-
+public record PageAccountDto(
+        Integer totalElements,    //   Long на Integer
+        Integer totalPages,
+        Integer size,
+        List<AccountDto> content,
+        Integer number,
+        SortObject sort,
+        Boolean first,
+        Boolean last,
+        Integer numberOfElements,
+        PageableObject pageable,
+        Boolean empty
+) {}

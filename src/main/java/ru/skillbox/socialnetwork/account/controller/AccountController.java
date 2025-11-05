@@ -87,7 +87,7 @@ public class AccountController {
         log.info("📋 [CONTROLLER] GET / - Получение всех пользователей: page={}, size={}", page, size);
         Page<AccountDto> result = accountService.getAll(page, size);
         PageAccountDto pageDto = convertToPageAccountDto(result);
-        log.info("✅ [CONTROLLER] Найдено {} пользователей", pageDto.getTotalElements());
+        log.info("✅ [CONTROLLER] Найдено {} пользователей", pageDto.totalElements());
         return pageDto;
     }
 
@@ -130,9 +130,14 @@ public class AccountController {
     @Operation(summary = "Поиск аккаунтов по фильтрам")
     public PageAccountDto searchAccountsByFilter(@RequestBody AccountByFilterDto filterDto) {
         log.info("🔍 [CONTROLLER] POST /searchByFilter - Поиск по фильтру");
-        Page<AccountDto> result = accountService.searchByFilter(filterDto);
-        PageAccountDto pageDto = convertToPageAccountDto(result);
-        log.info("✅ [CONTROLLER] Найдено {} аккаунтов по фильтру", pageDto.getTotalElements());
+
+        // ✅ Вызываем сервис (он возвращает Page<AccountDto>)
+        Page<AccountDto> resultPage = accountService.searchByFilter(filterDto);
+
+        // ✅ Конвертируем в PageAccountDto
+        PageAccountDto pageDto = convertToPageAccountDto(resultPage);
+
+        log.info("✅ [CONTROLLER] Найдено {} аккаунтов по фильтру", pageDto.totalElements());
         return pageDto;
     }
 
@@ -163,7 +168,7 @@ public class AccountController {
         Page<AccountDto> accountPage = accountService.getAccountsByIds(ids, pageable);
 
         PageAccountDto result = convertToPageAccountDto(accountPage);
-        log.info("✅ Найдено {} аккаунтов", result.getContent().size());
+        log.info("✅ Найдено {} аккаунтов", result.content().size());
         return result;
     }
 
@@ -319,22 +324,37 @@ public class AccountController {
     /**
      * Конвертация Page<AccountDto> → PageAccountDto
      */
+//    private PageAccountDto convertToPageAccountDto(Page<AccountDto> page) {
+//        PageAccountDto dto = new PageAccountDto();
+//        dto.setContent(page.getContent());
+//        dto.setTotalElements(page.getTotalElements());
+//        dto.setTotalPages(page.getTotalPages());
+//        dto.setSize(page.getSize());
+//        dto.setNumber(page.getNumber());
+//        dto.setFirst(page.isFirst());
+//        dto.setLast(page.isLast());
+//        dto.setNumberOfElements(page.getNumberOfElements());
+//        dto.setEmpty(page.isEmpty());
+//
+//        // TODO: Добавить реализацию для sort и pageable объектов
+//        dto.setSort(new SortObject());
+//        dto.setPageable(new PageableObject());
+//
+//        return dto;
+//    }
     private PageAccountDto convertToPageAccountDto(Page<AccountDto> page) {
-        PageAccountDto dto = new PageAccountDto();
-        dto.setContent(page.getContent());
-        dto.setTotalElements(page.getTotalElements());
-        dto.setTotalPages(page.getTotalPages());
-        dto.setSize(page.getSize());
-        dto.setNumber(page.getNumber());
-        dto.setFirst(page.isFirst());
-        dto.setLast(page.isLast());
-        dto.setNumberOfElements(page.getNumberOfElements());
-        dto.setEmpty(page.isEmpty());
-
-        // TODO: Добавить реализацию для sort и pageable объектов
-        dto.setSort(new SortObject());
-        dto.setPageable(new PageableObject());
-
-        return dto;
+        return new PageAccountDto(
+                (int) page.getTotalElements(),  // Integer totalElements
+                page.getTotalPages(),           // Integer totalPages
+                page.getSize(),                 // Integer size
+                page.getContent(),              // List<AccountDto> content
+                page.getNumber(),               // Integer number
+                new SortObject(),               // SortObject sort (заглушка)
+                page.isFirst(),                 // Boolean first
+                page.isLast(),                  // Boolean last
+                page.getNumberOfElements(),     // Integer numberOfElements
+                new PageableObject(),           // PageableObject pageable (заглушка)
+                page.isEmpty()                  // Boolean empty
+        );
     }
 }
