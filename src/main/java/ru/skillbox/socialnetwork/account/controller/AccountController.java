@@ -13,12 +13,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.*;
 import ru.skillbox.socialnetwork.account.dto.*;
-import ru.skillbox.socialnetwork.account.entity.AccountStatus;
+import ru.skillbox.socialnetwork.account.dto.AccountStatus;
 import ru.skillbox.socialnetwork.account.service.AccountService;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
-import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 @Slf4j
@@ -196,41 +195,6 @@ public class AccountController {
     }
 
     // GET /api/v1/account/search → поиск по строке
-//    @GetMapping("/search")
-//    @ResponseStatus(HttpStatus.OK)
-//    @Operation(summary = "Поиск аккаунтов с пагинацией")
-//    public PageAccountDto searchAccounts(
-//            @RequestParam(required = false) List<UUID> ids,
-//            @RequestParam(required = false) String author,
-//            @RequestParam(required = false) String firstName,
-//            @RequestParam(required = false) String lastName,
-//            @RequestParam(required = false) String city,
-//            @RequestParam(required = false) String country,
-//            @RequestParam(required = false) Boolean isBlocked,
-//            @RequestParam(required = false) Boolean isDeleted,
-//            @RequestParam(required = false) Integer ageTo,
-//            @RequestParam(required = false) Integer ageFrom,
-//            @RequestParam(defaultValue = "0") int page,
-//            @RequestParam(defaultValue = "10") int size,
-//            @RequestParam(required = false) List<String> sort) {
-//
-//        log.info("🔍 [CONTROLLER] GET /search - Расширенный поиск");
-//
-//
-//        log.info("📋 Параметры поиска: ids={}, author={}, firstName={}, lastName={}, city={}, country={}, " +
-//                        "isBlocked={}, isDeleted={}, ageTo={}, ageFrom={}, page={}, size={}",
-//                ids, author, firstName, lastName, city, country,
-//                isBlocked, isDeleted, ageTo, ageFrom, page, size);
-//
-//        Pageable pageable = PageRequest.of(page, size, buildSort(sort));
-//        Page<AccountDto> result = accountService.searchWithPagination(
-//                ids, author, firstName, lastName, city, country,
-//                isBlocked, isDeleted, ageTo, ageFrom, pageable);
-//
-//        PageAccountDto pageDto = convertToPageAccountDto(result);
-//        log.info("✅ [CONTROLLER] Найдено {} аккаунтов", pageDto.getTotalElements());
-//        return pageDto;
-//    }
 
     @GetMapping("/search")
     public PageAccountDto searchAccounts(
@@ -289,15 +253,17 @@ public class AccountController {
         }
     }
 
-    // GET /api/v1/account/status → получить статус аккаунта
-    @GetMapping("/status")
+
+
+    // GET /api/v1/account/status/{id} → получить статус аккаунта по ID
+
+    @GetMapping("/status/{id}")
     @ResponseStatus(HttpStatus.OK)
-    @Operation(summary = "Получить статус аккаунта", security = @SecurityRequirement(name = "bearerAuth"))
-    public AccountStatus getAccountStatus() {
-        log.info("📊 [CONTROLLER] GET /status - Получение статуса аккаунта");
-        UUID userId = getCurrentUserIdFromSecurityContext();
-        AccountStatus status = accountService.getAccountStatus(userId);
-        log.info("✅ [CONTROLLER] Статус аккаунта: {}", status);
+    @Operation(summary = "Получить статус аккаунта по ID", security = @SecurityRequirement(name = "bearerAuth"))
+    public AccountStatus getAccountStatus(@PathVariable UUID id) {
+        log.info("📊 [CONTROLLER] GET /status/{} - Получение статуса аккаунта", id);
+        AccountStatus status = accountService.getAccountStatus(id);
+        log.info("✅ [CONTROLLER] Статус аккаунта для ID {}: {}", id, status);
         return status;
     }
 

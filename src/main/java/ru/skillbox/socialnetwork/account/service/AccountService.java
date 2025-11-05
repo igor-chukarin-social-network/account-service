@@ -11,13 +11,11 @@ import lombok.extern.slf4j.Slf4j;
 import ru.skillbox.socialnetwork.account.client.AuthClient;
 import ru.skillbox.socialnetwork.account.dto.*;
 import ru.skillbox.socialnetwork.account.entity.AccountEntity;
-import ru.skillbox.socialnetwork.account.entity.AccountStatus;
+import ru.skillbox.socialnetwork.account.dto.AccountStatus;
 import ru.skillbox.socialnetwork.account.repository.AccountRepository;
 import ru.skillbox.socialnetwork.authentication.events.NewUserRegisteredEvent;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -252,8 +250,16 @@ public class AccountService {
                     return new RuntimeException("Account not found");
                 });
 
-        AccountStatus status = determineAccountStatus(account);
-        log.info("Статус аккаунта: {}", status);
+        // СОЗДАЕМ DTO record вместо enum
+        AccountStatus status = new AccountStatus(
+                account.getId(),                    // UUID id
+                Boolean.TRUE.equals(account.getIsDeleted()),  // boolean isDeleted
+                Boolean.TRUE.equals(account.getIsBlocked()),  // boolean isBlocked
+                false                               // boolean isNotFound (всегда false, т.к. аккаунт найден)
+        );
+
+        log.info("Статус аккаунта: id={}, deleted={}, blocked={}, notFound={}",
+                status.id(), status.isDeleted(), status.isBlocked(), status.isNotFound());
         return status;
     }
 
@@ -262,15 +268,15 @@ public class AccountService {
     /**
      * Определяет статус аккаунта на основе полей entity
      */
-    private AccountStatus determineAccountStatus(AccountEntity account) {
-        if (Boolean.TRUE.equals(account.getIsDeleted())) {
-            return AccountStatus.DELETED;
-        } else if (Boolean.TRUE.equals(account.getIsBlocked())) {
-            return AccountStatus.BLOCKED;
-        } else {
-            return AccountStatus.ACTIVE;
-        }
-    }
+//    private AccountStatus determineAccountStatus(AccountEntity account) {
+//        if (Boolean.TRUE.equals(account.getIsDeleted())) {
+//            return AccountStatus.DELETED;
+//        } else if (Boolean.TRUE.equals(account.getIsBlocked())) {
+//            return AccountStatus.BLOCKED;
+//        } else {
+//            return AccountStatus.ACTIVE;
+//        }
+//    }
 
     //  метод для GET /search
     public Page<AccountDto> searchWithPagination(
