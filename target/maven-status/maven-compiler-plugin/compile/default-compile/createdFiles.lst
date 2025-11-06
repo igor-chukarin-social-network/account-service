@@ -26,6 +26,7 @@ ru\skillbox\socialnetwork\account\dto\ChangedEmailEvent.class
 ru\skillbox\socialnetwork\account\entity\AccountEntity.class
 ru\skillbox\socialnetwork\account\repository\AccountRepository.class
 ru\skillbox\socialnetwork\account\service\AccountValidator.class
+ru\skillbox\socialnetwork\account\repository\AccountSpecifications.class
 ru\skillbox\socialnetwork\account\config\SecurityConfig.class
 ru\skillbox\socialnetwork\account\repository\AccountRepositoryImpl.class
 ru\skillbox\socialnetwork\account\config\SwaggerConfig.class

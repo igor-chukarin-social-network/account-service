@@ -5,14 +5,15 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.*;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import lombok.extern.slf4j.Slf4j;
 import ru.skillbox.socialnetwork.account.client.AuthClient;
 import ru.skillbox.socialnetwork.account.dto.*;
 import ru.skillbox.socialnetwork.account.entity.AccountEntity;
-import ru.skillbox.socialnetwork.account.dto.AccountStatus;
 import ru.skillbox.socialnetwork.account.repository.AccountRepository;
+import ru.skillbox.socialnetwork.account.repository.AccountSpecifications;
 import ru.skillbox.socialnetwork.authentication.events.NewUserRegisteredEvent;
 
 import java.time.LocalDateTime;
@@ -55,7 +56,6 @@ public class AccountService {
         log.info("✅ Аккаунт сохранён: id={}, email={}", account.getId(), account.getEmail());
     }
 
-
     private void checkAccountAvailability(AccountEntity account) {
         if (Boolean.TRUE.equals(account.getIsDeleted())) {
             log.warn("🚫 Попытка операции с удаленным аккаунтом: {}", account.getId());
@@ -75,10 +75,9 @@ public class AccountService {
         List<AccountEntity> entities = accountRepository.findByIdIn(ids);
 
         List<AccountDto> accounts = entities.stream()
-                .map(this::mapToDto) // ✅ Используем существующий mapToDto
+                .map(this::mapToDto)
                 .collect(Collectors.toList());
 
-        // ✅ Сравниваем UUID.fromString(dto.getId) с входящим списком UUID
         List<AccountDto> filteredAccounts = accounts.stream()
                 .filter(dto -> ids.contains(dto.getId()))
                 .collect(Collectors.toList());
@@ -203,33 +202,48 @@ public class AccountService {
         );
 
         log.info("🔍 [SERVICE] searchByFilter - Начало поиска по фильтру");
-        log.info("📋 [SERVICE] Параметры поиска:");
-        log.info("   - IDs: {}", searchDto.getIds());
-        log.info("   - Author: {}", searchDto.getAuthor());
-        log.info("   - FirstName: {}", searchDto.getFirstName());
-        log.info("   - LastName: {}", searchDto.getLastName());
-        log.info("   - City: {}", searchDto.getCity());
-        log.info("   - Country: {}", searchDto.getCountry());
-        log.info("   - IsBlocked: {}", searchDto.getIsBlocked());
-        log.info("   - IsDeleted: {}", searchDto.getIsDeleted());
-        log.info("   - BirthDateFrom: {}", searchDto.getBirthDateFrom());
-        log.info("   - BirthDateTo: {}", searchDto.getBirthDateTo());
-        log.info("   - Pageable: page={}, size={}", pageable.getPageNumber(), pageable.getPageSize());
+        log.info("📋 [SERVICE] Параметры поиска: {}", searchDto);
 
-        Page<AccountEntity> result = accountRepository.searchByFilter(
-                searchDto.getIds(),
-                //searchDto.getEmail(),
-                searchDto.getAuthor(),
-                searchDto.getFirstName(),
-                searchDto.getLastName(),
-                searchDto.getCity(),
-                searchDto.getCountry(),
-                searchDto.getIsBlocked(),
-                searchDto.getIsDeleted(),
-                searchDto.getBirthDateFrom(),
-                searchDto.getBirthDateTo(),
-                pageable
-        );
+        Specification<AccountEntity> spec = Specification.allOf();
+
+        if (searchDto.getIds() != null && !searchDto.getIds().isEmpty()) {
+            spec = spec.and(AccountSpecifications.withIds(searchDto.getIds()));
+        }
+        if (searchDto.getAuthor() != null) {
+            spec = spec.and(AccountSpecifications.withAuthor(searchDto.getAuthor()));
+        }
+        if (searchDto.getFirstName() != null) {
+            spec = spec.and(AccountSpecifications.withFirstName(searchDto.getFirstName()));
+        }
+        if (searchDto.getLastName() != null) {
+            spec = spec.and(AccountSpecifications.withLastName(searchDto.getLastName()));
+        }
+        if (searchDto.getCity() != null) {
+            spec = spec.and(AccountSpecifications.withCity(searchDto.getCity()));
+        }
+        if (searchDto.getCountry() != null) {
+            spec = spec.and(AccountSpecifications.withCountry(searchDto.getCountry()));
+        }
+        if (searchDto.getIsBlocked() != null) {
+            spec = spec.and(AccountSpecifications.withIsBlocked(searchDto.getIsBlocked()));
+        }
+        if (searchDto.getIsDeleted() != null) {
+            spec = spec.and(AccountSpecifications.withIsDeleted(searchDto.getIsDeleted()));
+        }
+        if (searchDto.getBirthDateFrom() != null) {
+            spec = spec.and(AccountSpecifications.withBirthDateFrom(searchDto.getBirthDateFrom()));
+        }
+        if (searchDto.getBirthDateTo() != null) {
+            spec = spec.and(AccountSpecifications.withBirthDateTo(searchDto.getBirthDateTo()));
+        }
+        if (searchDto.getAgeFrom() != null) {
+            spec = spec.and(AccountSpecifications.withAgeFrom(searchDto.getAgeFrom()));
+        }
+        if (searchDto.getAgeTo() != null) {
+            spec = spec.and(AccountSpecifications.withAgeTo(searchDto.getAgeTo()));
+        }
+
+        Page<AccountEntity> result = accountRepository.findAll(spec, pageable);
         log.info("✅ Найдено {} аккаунтов по фильтру", result.getTotalElements());
         return result.map(this::mapToDto);
     }
@@ -251,10 +265,6 @@ public class AccountService {
                 .collect(Collectors.toList());
     }
 
-    /**
-     * Получить статус аккаунта.
-     * ВАЖНО: userId должен быть извлечён из JWT токена внешним фильтром.
-     */
     public AccountStatus getAccountStatus(UUID userId) {
         log.info("Получение статуса аккаунта для userId: {}", userId);
 
@@ -264,12 +274,11 @@ public class AccountService {
                     return new RuntimeException("Account not found");
                 });
 
-        // СОЗДАЕМ DTO record вместо enum
         AccountStatus status = new AccountStatus(
-                account.getId(),                    // UUID id
-                Boolean.TRUE.equals(account.getIsDeleted()),  // boolean isDeleted
-                Boolean.TRUE.equals(account.getIsBlocked()),  // boolean isBlocked
-                false                               // boolean isNotFound (всегда false, т.к. аккаунт найден)
+                account.getId(),
+                Boolean.TRUE.equals(account.getIsDeleted()),
+                Boolean.TRUE.equals(account.getIsBlocked()),
+                false
         );
 
         log.info("Статус аккаунта: id={}, deleted={}, blocked={}, notFound={}",
@@ -277,51 +286,54 @@ public class AccountService {
         return status;
     }
 
-    // === Приватные методы маппинга ===
-
-    /**
-     * Определяет статус аккаунта на основе полей entity
-     */
-//    private AccountStatus determineAccountStatus(AccountEntity account) {
-//        if (Boolean.TRUE.equals(account.getIsDeleted())) {
-//            return AccountStatus.DELETED;
-//        } else if (Boolean.TRUE.equals(account.getIsBlocked())) {
-//            return AccountStatus.BLOCKED;
-//        } else {
-//            return AccountStatus.ACTIVE;
-//        }
-//    }
-
-    //  метод для GET /search
     public Page<AccountDto> searchWithPagination(
             List<UUID> ids, String author, String firstName, String lastName,
             String city, String country, Boolean isBlocked, Boolean isDeleted,
             Integer ageTo, Integer ageFrom, Pageable pageable) {
 
-        // ✅ РАСЧЕТ ДАТ НА ОСНОВЕ ВОЗРАСТА
-        LocalDateTime birthDateTo = null;
-        LocalDateTime birthDateFrom = null;
+        log.info("🔍 [SERVICE] searchWithPagination - Поиск с пагинацией");
 
+        Specification<AccountEntity> spec = Specification.allOf();
+
+        if (ids != null && !ids.isEmpty()) {
+            spec = spec.and(AccountSpecifications.withIds(ids));
+        }
+        if (author != null) {
+            spec = spec.and(AccountSpecifications.withAuthor(author));
+        }
+        if (firstName != null) {
+            spec = spec.and(AccountSpecifications.withFirstName(firstName));
+        }
+        if (lastName != null) {
+            spec = spec.and(AccountSpecifications.withLastName(lastName));
+        }
+        if (city != null) {
+            spec = spec.and(AccountSpecifications.withCity(city));
+        }
+        if (country != null) {
+            spec = spec.and(AccountSpecifications.withCountry(country));
+        }
+        if (isBlocked != null) {
+            spec = spec.and(AccountSpecifications.withIsBlocked(isBlocked));
+        }
+        if (isDeleted != null) {
+            spec = spec.and(AccountSpecifications.withIsDeleted(isDeleted));
+        }
         if (ageFrom != null) {
-            birthDateTo = LocalDateTime.now().minusYears(ageFrom).withHour(0).withMinute(0).withSecond(0);
+            spec = spec.and(AccountSpecifications.withAgeFrom(ageFrom));
         }
         if (ageTo != null) {
-            birthDateFrom = LocalDateTime.now().minusYears(ageTo + 1).plusDays(1).withHour(0).withMinute(0).withSecond(0);
+            spec = spec.and(AccountSpecifications.withAgeTo(ageTo));
         }
 
-        Page<AccountEntity> result = accountRepository.searchByFilter(
-                ids, author, firstName, lastName, city, country,
-                isBlocked, isDeleted,
-                birthDateFrom,
-                birthDateTo,
-                pageable);
-
+        Page<AccountEntity> result = accountRepository.findAll(spec, pageable);
+        log.info("✅ Найдено {} аккаунтов", result.getTotalElements());
         return result.map(this::mapToDto);
     }
 
     private AccountDto mapToDto(AccountEntity entity) {
         AccountDto dto = new AccountDto();
-        dto.setId(entity.getId()); //
+        dto.setId(entity.getId());
         dto.setEmail(entity.getEmail());
         dto.setPhone(entity.getPhone());
         dto.setPhoto(entity.getPhoto());
@@ -353,8 +365,6 @@ public class AccountService {
         if (dto.getCountry() != null) entity.setCountry(dto.getCountry());
         if (dto.getFirstName() != null) entity.setFirstName(dto.getFirstName());
         if (dto.getLastName() != null) entity.setLastName(dto.getLastName());
-
-        // ✅ Прямое присвоение без парсинга из String
         if (dto.getBirthDate() != null) entity.setBirthDate(dto.getBirthDate());
         if (dto.getLastOnlineTime() != null) entity.setLastOnlineTime(dto.getLastOnlineTime());
         if (dto.getIsOnline() != null) entity.setIsOnline(dto.getIsOnline());
