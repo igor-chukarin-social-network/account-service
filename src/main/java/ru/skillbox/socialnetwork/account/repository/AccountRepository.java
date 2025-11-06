@@ -30,8 +30,9 @@ public interface AccountRepository extends JpaRepository<AccountEntity, UUID> {
     List<AccountEntity> findByQuery(@Param("query") String query);
 
     // Поиск по фильтру
+// Поиск по фильтру
     @Query(value = "SELECT * FROM accounts a WHERE " +
-            "(CAST(:ids AS UUID[]) IS NULL OR a.id = ANY(:ids)) AND " +
+            "(:ids IS NULL OR a.id IN (:ids)) AND " +  // ✅ ИСПРАВЛЕНО: используем IN вместо ANY
             "(:author IS NULL OR (a.first_name ILIKE CONCAT('%', :author, '%') OR a.last_name ILIKE CONCAT('%', :author, '%'))) AND " +
             "(:firstName IS NULL OR a.first_name ILIKE CONCAT('%', :firstName, '%')) AND " +
             "(:lastName IS NULL OR a.last_name ILIKE CONCAT('%', :lastName, '%')) AND " +
@@ -39,10 +40,10 @@ public interface AccountRepository extends JpaRepository<AccountEntity, UUID> {
             "(:country IS NULL OR a.country ILIKE CONCAT('%', :country, '%')) AND " +
             "(:isBlocked IS NULL OR a.is_blocked = :isBlocked) AND " +
             "(:isDeleted IS NULL OR a.is_deleted = :isDeleted) AND " +
-            "(CAST(:birthDateFrom AS TIMESTAMP) IS NULL OR a.birth_date >= CAST(:birthDateFrom AS TIMESTAMP)) AND " + // ✅ Явное приведение типа
-            "(CAST(:birthDateTo AS TIMESTAMP) IS NULL OR a.birth_date <= CAST(:birthDateTo AS TIMESTAMP))", // ✅ Явное приведение типа
+            "(:birthDateFrom IS NULL OR a.birth_date >= :birthDateFrom) AND " +
+            "(:birthDateTo IS NULL OR a.birth_date <= :birthDateTo)",
             countQuery = "SELECT count(*) FROM accounts a WHERE " +
-                    "(CAST(:ids AS UUID[]) IS NULL OR a.id = ANY(:ids)) AND " +
+                    "(:ids IS NULL OR a.id IN (:ids)) AND " +
                     "(:author IS NULL OR (a.first_name ILIKE CONCAT('%', :author, '%') OR a.last_name ILIKE CONCAT('%', :author, '%'))) AND " +
                     "(:firstName IS NULL OR a.first_name ILIKE CONCAT('%', :firstName, '%')) AND " +
                     "(:lastName IS NULL OR a.last_name ILIKE CONCAT('%', :lastName, '%')) AND " +
@@ -50,8 +51,8 @@ public interface AccountRepository extends JpaRepository<AccountEntity, UUID> {
                     "(:country IS NULL OR a.country ILIKE CONCAT('%', :country, '%')) AND " +
                     "(:isBlocked IS NULL OR a.is_blocked = :isBlocked) AND " +
                     "(:isDeleted IS NULL OR a.is_deleted = :isDeleted) AND " +
-                    "(CAST(:birthDateFrom AS TIMESTAMP) IS NULL OR a.birth_date >= CAST(:birthDateFrom AS TIMESTAMP)) AND " + // ✅ Явное приведение типа
-                    "(CAST(:birthDateTo AS TIMESTAMP) IS NULL OR a.birth_date <= CAST(:birthDateTo AS TIMESTAMP))", // ✅ Явное приведение типа
+                    "(:birthDateFrom IS NULL OR a.birth_date >= :birthDateFrom) AND " +
+                    "(:birthDateTo IS NULL OR a.birth_date <= :birthDateTo)",
             nativeQuery = true)
     Page<AccountEntity> searchByFilter(
             @Param("ids") List<UUID> ids,
