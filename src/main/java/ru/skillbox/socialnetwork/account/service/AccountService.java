@@ -14,7 +14,7 @@ import ru.skillbox.socialnetwork.account.dto.*;
 import ru.skillbox.socialnetwork.account.entity.AccountEntity;
 import ru.skillbox.socialnetwork.account.repository.AccountRepository;
 import ru.skillbox.socialnetwork.account.repository.AccountSpecifications;
-import ru.skillbox.socialnetwork.authentication.events.NewUserRegisteredEvent;
+import ru.skillbox.socialnetwork.account.authentication.events.NewUserRegisteredEvent;
 
 import java.time.LocalDateTime;
 import java.util.List;
