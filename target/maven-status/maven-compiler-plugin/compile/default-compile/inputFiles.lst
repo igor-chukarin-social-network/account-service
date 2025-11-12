@@ -1,3 +1,5 @@
+C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\account\authentication\entities\user\RoleType.java
+C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\account\authentication\events\NewUserRegisteredEvent.java
 C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\account\client\AuthClient.java
 C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\account\config\CacheConfig.java
 C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\account\config\CustomLocalDateDeserializer.java
@@ -32,5 +34,3 @@ C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\ac
 C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\account\service\AccountService.java
 C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\account\service\AccountValidator.java
 C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\account\service\EventPublisher.java
-C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\authentication\entities\user\RoleType.java
-C:\___VAV___\socialnetwork\mc-account\src\main\java\ru\skillbox\socialnetwork\authentication\events\NewUserRegisteredEvent.java

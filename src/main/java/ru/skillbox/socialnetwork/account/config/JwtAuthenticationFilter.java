@@ -41,14 +41,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             log.info("🔐 [2] Токен извлечен (длина: {})", token.length());
 
             try {
-                // Шаг 1: Валидируем токен через mc-authentication
                 log.info("🔐 [3] Отправляем валидацию в mc-authentication...");
                 ResponseEntity<Boolean> validationResponse = authClient.validateToken(token);
                 log.info("🔐 [4] Ответ от mc-authentication: статус={}, body={}",
                         validationResponse.getStatusCode(), validationResponse.getBody());
 
                 if (validationResponse.getStatusCode().is2xxSuccessful() && Boolean.TRUE.equals(validationResponse.getBody())) {
-                    // Шаг 2: Извлекаем userId из payload JWT
                     log.info("🔐 [5] Токен валиден, извлекаем userId...");
                     UUID userId = extractUserIdFromTokenWithoutSignatureCheck(token);
                     log.info("✅ [6] Token validated. User ID: {}", userId);
@@ -77,10 +75,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         chain.doFilter(request, response);
     }
 
-    /**
-     * Извлекает userId из JWT без проверки подписи.
-     * Подпись уже проверена mc-authentication.
-     */
+
     private UUID extractUserIdFromTokenWithoutSignatureCheck(String token) {
         try {
             // Разделяем токен на части: header.payload.signature
@@ -89,17 +84,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 throw new IllegalArgumentException("Invalid JWT token format");
             }
 
-            // Декодируем payload (вторая часть)
+
             String payloadJson = new String(java.util.Base64.getUrlDecoder().decode(parts[1]));
 
-            // Создаём ObjectMapper
             ObjectMapper mapper = new ObjectMapper();
 
-            // Парсим JSON в Map<String, Object>
             java.util.Map<String, Object> claims = mapper.readValue(payloadJson,
                     new com.fasterxml.jackson.core.type.TypeReference<java.util.HashMap<String, Object>>() {});
 
-            // Извлекаем поле 'sub' (subject), которое содержит userId
             String subject = (String) claims.get("sub");
 
             if (subject == null || subject.isBlank()) {
@@ -114,9 +106,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
     }
 
-    /**
-     * Извлекает чистый JWT токен из заголовка Authorization.
-     */
     private String extractToken(HttpServletRequest request) {
         String bearer = request.getHeader("Authorization");
         if (bearer != null && bearer.startsWith("Bearer ")) {
