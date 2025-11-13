@@ -140,6 +140,10 @@ public class AccountService {
                     return new RuntimeException("Account not found");
                 });
 
+        if (dto.getPhoto() == null || dto.getPhoto().isEmpty()) {
+            this.deleteUserPhoto(existing);
+        }
+
         checkAccountAvailability(existing);
         accountValidator.validateUpdate(dto, existing.getEmail());
 
@@ -165,6 +169,10 @@ public class AccountService {
     }
 
     private void deleteUserPhoto(AccountEntity entity) {
+        if(entity == null){
+            log.debug("Пользователя не существует");
+            return;
+        }
         String photoPath = entity.getPhoto();
         if (photoPath == null) {
             log.debug("У пользователя нет фото для удаления");
