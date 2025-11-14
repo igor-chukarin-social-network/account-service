@@ -4,7 +4,7 @@ stages:
 
 variables:
   DOCKER_IMAGE: vav396/mc-account:latest
-  SERVER_USER: mvsbx
+  SERVER_USER: vav
   SERVER_HOST: 79.174.81.229
   SERVER_PORT: 22
 
