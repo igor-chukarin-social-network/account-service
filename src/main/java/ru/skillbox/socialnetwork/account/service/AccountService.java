@@ -1,20 +1,29 @@
 package ru.skillbox.socialnetwork.account.service;
 
+import feign.FeignException;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
-import org.springframework.data.domain.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import lombok.extern.slf4j.Slf4j;
+import ru.skillbox.socialnetwork.account.authentication.events.NewUserRegisteredEvent;
 import ru.skillbox.socialnetwork.account.client.AuthClient;
-import ru.skillbox.socialnetwork.account.dto.*;
+import ru.skillbox.socialnetwork.account.client.IntegrationClient;
+import ru.skillbox.socialnetwork.account.dto.AccountByFilterDto;
+import ru.skillbox.socialnetwork.account.dto.AccountDto;
+import ru.skillbox.socialnetwork.account.dto.AccountSearchDto;
+import ru.skillbox.socialnetwork.account.dto.AccountStatus;
 import ru.skillbox.socialnetwork.account.entity.AccountEntity;
 import ru.skillbox.socialnetwork.account.repository.AccountRepository;
 import ru.skillbox.socialnetwork.account.repository.AccountSpecifications;
-import ru.skillbox.socialnetwork.account.authentication.events.NewUserRegisteredEvent;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -28,6 +37,7 @@ public class AccountService {
 
     private final AccountRepository accountRepository;
     private final AuthClient authClient;
+    private final IntegrationClient integrationClient;
     private final AccountValidator accountValidator;
     private final EventPublisher eventPublisher;
     private final PasswordEncoder passwordEncoder;
@@ -130,6 +140,10 @@ public class AccountService {
                     return new RuntimeException("Account not found");
                 });
 
+        if (dto.getPhoto() == null || dto.getPhoto().isEmpty()) {
+            this.deleteUserPhoto(existing);
+        }
+
         checkAccountAvailability(existing);
         accountValidator.validateUpdate(dto, existing.getEmail());
 
@@ -149,11 +163,42 @@ public class AccountService {
                     log.error("❌ Аккаунт не найден для удаления: {}", id);
                     return new RuntimeException("Account not found");
                 });
-
-        entity.setIsDeleted(true);
-        entity.setUpdatedOn(LocalDateTime.now());
+        this.deleteUserPhoto(entity);
         accountRepository.save(entity);
         log.info("✅ Аккаунт помечен как удаленный: {}", id);
+    }
+
+    private void deleteUserPhoto(AccountEntity entity) {
+        if(entity == null){
+            log.debug("Пользователя не существует");
+            return;
+        }
+        String photoPath = entity.getPhoto();
+        if (photoPath == null) {
+            log.debug("У пользователя нет фото для удаления");
+            return;
+        }
+
+        if (!photoPath.isEmpty()) {
+            try {
+                log.debug("Удаление фото пользователя: {}", photoPath);
+                ResponseEntity<Void> response = integrationClient.deletePhotoByLink(photoPath);
+
+                if (response.getStatusCode().is2xxSuccessful()) {
+                    log.info("Фото успешно удалено: {}", photoPath);
+                } else {
+                    log.warn("Не удалось удалить фото (статус {}): {}",
+                            response.getStatusCode().value(), photoPath);
+                }
+
+            } catch (FeignException e) {
+                log.warn("Ошибка при удалении фото через сервис интеграции: {}", e.getMessage());
+            } catch (Exception e) {
+                log.error("Непредвиденная ошибка при удалении фото: {}", e.getMessage(), e);
+            }
+        } else {
+            log.debug("У пользователя нет фото для удаления");
+        }
     }
 
     public Page<AccountDto> getAll(int page, int size) {
