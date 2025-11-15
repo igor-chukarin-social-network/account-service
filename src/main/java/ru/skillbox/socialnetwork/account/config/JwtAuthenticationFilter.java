@@ -52,7 +52,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     log.info("✅ [6] Token validated. User ID: {}", userId);
 
                     var authentication = new UsernamePasswordAuthenticationToken(
-                            userId.toString(), null, Collections.emptyList()
+                            userId.toString(), token, Collections.emptyList()
                     );
                     authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(authentication);

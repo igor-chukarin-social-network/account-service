@@ -12,6 +12,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import ru.skillbox.socialnetwork.account.authentication.events.NewUserRegisteredEvent;
@@ -169,7 +170,7 @@ public class AccountService {
     }
 
     private void deleteUserPhoto(AccountEntity entity) {
-        if(entity == null){
+        if (entity == null) {
             log.debug("Пользователя не существует");
             return;
         }
@@ -182,7 +183,8 @@ public class AccountService {
         if (!photoPath.isEmpty()) {
             try {
                 log.debug("Удаление фото пользователя: {}", photoPath);
-                ResponseEntity<Void> response = integrationClient.deletePhotoByLink(photoPath);
+                String token = (String) SecurityContextHolder.getContext().getAuthentication().getCredentials();
+                ResponseEntity<Void> response = integrationClient.deletePhotoByLink(photoPath, "Bearer " + token);
 
                 if (response.getStatusCode().is2xxSuccessful()) {
                     log.info("Фото успешно удалено: {}", photoPath);
