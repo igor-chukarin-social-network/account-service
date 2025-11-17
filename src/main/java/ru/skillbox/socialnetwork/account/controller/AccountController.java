@@ -80,15 +80,11 @@ public class AccountController {
     @GetMapping
     @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Получить всех пользователей")
-    public PageAccountDto getAllAccounts(
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size) {
-
-        log.info("📋 [CONTROLLER] GET / - Получение всех пользователей: page={}, size={}", page, size);
-        Page<AccountDto> result = accountService.getAll(page, size);
-        PageAccountDto pageDto = convertToPageAccountDto(result);
-        log.info("✅ [CONTROLLER] Найдено {} пользователей", pageDto.totalElements());
-        return pageDto;
+    public Page<AccountDto> getAllAccounts(Pageable pageable) {
+        log.info("📋 [CONTROLLER] GET / - Получение всех пользователей: page={}, size={}", pageable.getPageNumber(), pageable.getPageSize());
+        Page<AccountDto> result = accountService.getAll(pageable);
+        log.info("✅ [CONTROLLER] Найдено {} пользователей", result.getTotalElements());
+        return result;
     }
 
     // POST /api/v1/account → создать аккаунт
@@ -128,17 +124,14 @@ public class AccountController {
     @PostMapping("/searchByFilter")
     @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Поиск аккаунтов по фильтрам")
-    public PageAccountDto searchAccountsByFilter(@RequestBody AccountByFilterDto filterDto) {
+    public Page<AccountDto> searchAccountsByFilter(@RequestBody AccountByFilterDto filterDto) {
         log.info("🔍 [CONTROLLER] POST /searchByFilter - Поиск по фильтру");
 
         // ✅ Вызываем сервис (он возвращает Page<AccountDto>)
         Page<AccountDto> resultPage = accountService.searchByFilter(filterDto);
 
-        // ✅ Конвертируем в PageAccountDto
-        PageAccountDto pageDto = convertToPageAccountDto(resultPage);
-
-        log.info("✅ [CONTROLLER] Найдено {} аккаунтов по фильтру", pageDto.totalElements());
-        return pageDto;
+        log.info("✅ [CONTROLLER] Найдено {} аккаунтов по фильтру", resultPage.getTotalElements());
+        return resultPage;
     }
 
     //

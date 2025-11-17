@@ -35,4 +35,5 @@ ru\skillbox\socialnetwork\account\dto\AccountByFilterDto.class
 ru\skillbox\socialnetwork\account\dto\ChangedPasswordEvent.class
 ru\skillbox\socialnetwork\account\config\JwtAuthenticationFilter.class
 ru\skillbox\socialnetwork\account\client\AuthClient.class
+ru\skillbox\socialnetwork\account\client\IntegrationClient.class
 ru\skillbox\socialnetwork\account\config\JwtClient.class

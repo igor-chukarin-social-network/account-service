@@ -203,8 +203,7 @@ public class AccountService {
         }
     }
 
-    public Page<AccountDto> getAll(int page, int size) {
-        Pageable pageable = PageRequest.of(page, size);
+    public Page<AccountDto> getAll(Pageable pageable) {
         Page<AccountEntity> entities = accountRepository.findAll(pageable);
         return entities.map(this::mapToDto);
     }
