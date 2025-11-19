@@ -145,23 +145,14 @@ public class AccountController {
         return result;
     }
 
-    // POST /api/v1/account/find → найти по списку ID
+    // POST /api/v1/account/accountIds → найти по списку ID
     @GetMapping("/accountIds")
     @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Получить аккаунты по списку ID с пагинацией")
-    public PageAccountDto getAccountsByIds(
-            @RequestParam("ids") List<UUID> ids,
-            @RequestParam(name = "page", defaultValue = "0") int page,
-            @RequestParam(name = "size", defaultValue = "10") int size,
-            @RequestParam(name = "sort", required = false) List<String> sort) {
-
-        log.info("📋 GET /accountIds - Поиск по {} ID, page={}, size={}", ids.size(), page, size);
-
-        Pageable pageable = PageRequest.of(page, size, buildSort(sort));
-        Page<AccountDto> accountPage = accountService.getAccountsByIds(ids, pageable);
-
-        PageAccountDto result = convertToPageAccountDto(accountPage);
-        log.info("✅ Найдено {} аккаунтов", result.content().size());
+    public Page<AccountDto> getAccountsByIds(@RequestParam("ids") List<UUID> ids, Pageable pageable) {
+        log.info("📋 GET /accountIds - Поиск по {} ID, page={}, size={}", ids.size(), pageable.getPageNumber(), pageable.getPageSize());
+        Page<AccountDto> result = accountService.getAccountsByIds(ids, pageable);
+        log.info("✅ Найдено {} аккаунтов", result.getContent().size());
         return result;
     }
 
