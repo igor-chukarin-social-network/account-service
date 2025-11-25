@@ -28,7 +28,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     @Autowired
     private AuthClient authClient;
-
+    
+    @Autowired
     private UserActivityService userActivityService;
 
     @Override
