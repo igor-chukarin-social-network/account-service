@@ -1,5 +1,6 @@
 package ru.skillbox.socialnetwork.account.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import lombok.Data;
 import com.fasterxml.jackson.annotation.JsonFormat;
@@ -51,6 +52,7 @@ public class AccountDto {
     private String emojiStatus;
     private String profileCover;
 
+    @JsonProperty("isOnline")
     public boolean isOnline() {
         if (this.lastOnlineTime == null) {
             return false;

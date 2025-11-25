@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 import ru.skillbox.socialnetwork.account.entity.AccountEntity;
 
 import java.time.LocalDateTime;
@@ -31,6 +32,7 @@ public interface AccountRepository extends JpaRepository<AccountEntity, UUID>, J
     List<AccountEntity> findByQuery(@Param("query") String query);
 
     @Modifying
+    @Transactional
     @Query("UPDATE AccountEntity a SET a.lastOnlineTime = :time WHERE a.id = :userId AND a.isDeleted = false")
     int updateLastOnlineTime(@Param("userId") UUID userId, @Param("time") LocalDateTime time);
 
