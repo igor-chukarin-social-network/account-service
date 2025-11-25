@@ -31,8 +31,8 @@ public interface AccountRepository extends JpaRepository<AccountEntity, UUID>, J
     List<AccountEntity> findByQuery(@Param("query") String query);
 
     @Modifying
-    @Query("UPDATE AccountEntity a SET a.lastOnlineTime = :time WHERE a.id = :userId")
-    void updateLastOnlineTime(@Param("userId") UUID userId, @Param("time") LocalDateTime time);
+    @Query("UPDATE AccountEntity a SET a.lastOnlineTime = :time WHERE a.id = :userId AND a.isDeleted = false")
+    int updateLastOnlineTime(@Param("userId") UUID userId, @Param("time") LocalDateTime time);
 
 // Поиск по фильтру
 //    @Query(value = "SELECT * FROM accounts a WHERE " +

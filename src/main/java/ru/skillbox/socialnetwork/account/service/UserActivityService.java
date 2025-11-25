@@ -30,13 +30,14 @@ public class UserActivityService {
             LocalDateTime lastUpdate = lastUpdateCache.get(userId);
 
             if (lastUpdate == null || Duration.between(lastUpdate, now).compareTo(updateThreshold) > 0) {
-                if (accountRepository.existsById(userId)) {
-                    accountRepository.updateLastOnlineTime(userId, now);
+                int updated = accountRepository.updateLastOnlineTime(userId, now);
+
+                if (updated > 0) {
                     lastUpdateCache.put(userId, now);
                     accountCacheService.evictAccountCache(userId);
                     log.debug("🕐 Обновлено lastOnlineTime для пользователя: {}", userId);
                 } else {
-                    log.warn("⚠️ Аккаунт не найден при обновлении lastOnlineTime: {}", userId);
+                    log.debug("⏸️ Аккаунт не найден или удален: {}", userId);
                 }
             }
         } catch (Exception e) {
