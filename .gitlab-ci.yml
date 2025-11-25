@@ -25,7 +25,7 @@ deploy_to_server:
   stage: deploy
   script:
     - echo "🚀 Начинаем безопасное обновление mc-account"
-    - cd /home/vav/infrastructure
+    - cd /home/javapro_team58/mc-account
     - echo "🛑 Останавливаем и удаляем старый контейнер..."
     - docker stop mc-account || true
     - docker rm mc-account || true
