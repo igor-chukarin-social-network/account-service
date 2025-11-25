@@ -71,3 +71,15 @@ databaseChangeLog:
               - column:
                   name: emoji_status
                   type: VARCHAR(50)
+  - changeSet:
+      id: 2
+      author: ivan
+      changes:
+        - addColumn:
+            tableName: accounts
+            columns:
+              - column:
+                  name: profile_cover
+                  type: VARCHAR(500)
+                  constraints:
+                    nullable: true
