@@ -4,6 +4,8 @@ ru\skillbox\socialnetwork\account\service\AccountService.class
 ru\skillbox\socialnetwork\account\listener\AccountCreationEventListener.class
 ru\skillbox\socialnetwork\account\dto\SortObject.class
 ru\skillbox\socialnetwork\account\exception\ValidationException.class
+ru\skillbox\socialnetwork\account\service\AccountCacheService.class
+ru\skillbox\socialnetwork\account\service\UserActivityService.class
 ru\skillbox\socialnetwork\account\authentication\entities\user\RoleType.class
 ru\skillbox\socialnetwork\account\config\JwtValidationResponse.class
 ru\skillbox\socialnetwork\account\entity\AccountEntity$AccountEntityBuilder.class

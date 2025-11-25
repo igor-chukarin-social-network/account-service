@@ -5,6 +5,7 @@ import lombok.Data;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import ru.skillbox.socialnetwork.account.config.CustomLocalDateDeserializer;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -35,7 +36,6 @@ public class AccountDto {
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'")
     private LocalDateTime lastOnlineTime;
 
-    private Boolean isOnline;
     private Boolean isBlocked;
     private Boolean isDeleted;
     private String photoName;
@@ -49,4 +49,13 @@ public class AccountDto {
     private LocalDateTime updatedOn;
 
     private String emojiStatus;
+    private String profileCover;
+
+    public boolean isOnline() {
+        if (this.lastOnlineTime == null) {
+            return false;
+        }
+        return Duration.between(this.lastOnlineTime, LocalDateTime.now())
+                .toMinutes() < 5;
+    }
 }

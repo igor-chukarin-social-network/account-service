@@ -26,6 +26,7 @@ import ru.skillbox.socialnetwork.account.entity.AccountEntity;
 import ru.skillbox.socialnetwork.account.repository.AccountRepository;
 import ru.skillbox.socialnetwork.account.repository.AccountSpecifications;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -391,13 +392,13 @@ public class AccountService {
         dto.setBirthDate(entity.getBirthDate());
         dto.setRegDate(entity.getRegDate());
         dto.setLastOnlineTime(entity.getLastOnlineTime());
-        dto.setIsOnline(entity.getIsOnline());
         dto.setIsBlocked(entity.getIsBlocked());
         dto.setIsDeleted(entity.getIsDeleted());
         dto.setPhotoName(entity.getPhotoName());
         dto.setCreatedOn(entity.getCreatedOn());
         dto.setUpdatedOn(entity.getUpdatedOn());
         dto.setEmojiStatus(entity.getEmojiStatus());
+        dto.setProfileCover(entity.getProfileCover());
 
         return dto;
     }
@@ -413,11 +414,11 @@ public class AccountService {
         if (dto.getLastName() != null) entity.setLastName(dto.getLastName());
         if (dto.getBirthDate() != null) entity.setBirthDate(dto.getBirthDate());
         if (dto.getLastOnlineTime() != null) entity.setLastOnlineTime(dto.getLastOnlineTime());
-        if (dto.getIsOnline() != null) entity.setIsOnline(dto.getIsOnline());
         if (dto.getIsBlocked() != null) entity.setIsBlocked(dto.getIsBlocked());
         if (dto.getIsDeleted() != null) entity.setIsDeleted(dto.getIsDeleted());
         if (dto.getPhotoName() != null) entity.setPhotoName(dto.getPhotoName());
         if (dto.getEmojiStatus() != null) entity.setEmojiStatus(dto.getEmojiStatus());
+        if (dto.getProfileCover() != null) entity.setProfileCover(dto.getProfileCover());
 
         entity.setUpdatedOn(LocalDateTime.now());
     }

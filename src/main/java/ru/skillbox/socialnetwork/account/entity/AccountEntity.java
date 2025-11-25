@@ -2,8 +2,6 @@ package ru.skillbox.socialnetwork.account.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -67,4 +65,7 @@ public class AccountEntity {
 
     @Column(name = "emoji_status")
     private String emojiStatus;
+
+    @Column(name = "profile_cover")
+    private String profileCover;
 }

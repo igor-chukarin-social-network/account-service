@@ -15,6 +15,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import ru.skillbox.socialnetwork.account.client.AuthClient;
+import ru.skillbox.socialnetwork.account.service.UserActivityService;
 
 import java.io.IOException;
 import java.util.Collections;
@@ -27,6 +28,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     @Autowired
     private AuthClient authClient;
+
+    private UserActivityService userActivityService;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -50,7 +53,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     log.info("🔐 [5] Токен валиден, извлекаем userId...");
                     UUID userId = extractUserIdFromTokenWithoutSignatureCheck(token);
                     log.info("✅ [6] Token validated. User ID: {}", userId);
-
+                    userActivityService.recordUserActivity(userId);
                     var authentication = new UsernamePasswordAuthenticationToken(
                             userId.toString(), token, Collections.emptyList()
                     );
